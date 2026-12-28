@@ -10,6 +10,7 @@ Closes #
 
 - [ ] `npm run typecheck && npm run lint && npm test` pass
 - [ ] A wrong or refused case is tested, not only the happy one
+- [ ] A fix of a fault adds its page in `docs/fixes`, naming the test
 
 ## Private data
 

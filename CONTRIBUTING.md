@@ -49,12 +49,14 @@ vulnerability reporting.
 1. One issue per pull request, and the pull request says `Closes #N`.
 2. Write the test first and watch it fail, then make it pass. See
    [docs/testing.md](docs/testing.md).
-3. Use [Conventional Commits](https://www.conventionalcommits.org):
+3. A fix of a reported fault also adds a page in [docs/fixes](docs/fixes) and a
+   test that fails if the fault comes back.
+4. Use [Conventional Commits](https://www.conventionalcommits.org):
    `feat: add a thing (#12)`.
-4. Dependencies are pinned to exact versions.
-5. Code and documentation are in English. Hebrew appears only where the product
+5. Dependencies are pinned to exact versions.
+6. Code and documentation are in English. Hebrew appears only where the product
    speaks it.
-6. Add a line to `CHANGELOG.md` for anything a user would notice.
+7. Add a line to `CHANGELOG.md` for anything a user would notice.
 
 To change a table, edit `packages/db/src/schema.ts`, run `npm run db:generate`
 and commit the migration it writes. Never write a migration by hand. Add new
