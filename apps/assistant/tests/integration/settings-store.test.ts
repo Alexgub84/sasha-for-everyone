@@ -59,6 +59,8 @@ afterEach(async () => {
 
 const sentTo = (to = CUSTOMER) =>
   outside.sent.filter((m) => m.to === to).map((m) => m.text);
+const templatesTo = (to: string) =>
+  outside.sent.filter((m) => m.to === to).map((m) => m.template);
 const replies = (n: number, to = CUSTOMER) =>
   vi.waitFor(() => expect(sentTo(to)).toHaveLength(n), { timeout: 10_000 });
 
@@ -202,20 +204,9 @@ describe("a saved change", () => {
     // One language now, whatever the person writes.
     expect(outside.asked[1]!.last).toContain("in Hebrew");
 
-    // The owner has not written lately, so WhatsApp takes only the template.
-    const inner = globalThis.fetch;
-    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
-      const body = String(init?.body ?? "");
-      return body.includes('"to":"972500000009"') &&
-        !body.includes('"template"')
-        ? new Response(JSON.stringify({ error: { code: 131047 } }), {
-            status: 400,
-          })
-        : inner(url, init);
-    });
     outside.answers = [{ tool: "record_stop_request" }];
     await exchange("please never write to me again");
-    expect(sentTo("972500000009")).toEqual(["new_owner_update"]);
+    expect(templatesTo("972500000009")).toEqual(["new_owner_update"]);
     expect(sentTo(OWNER)).toEqual([]);
   });
 
@@ -604,17 +595,6 @@ describe(
       const gate = held(CUSTOMER);
       await start(gate);
       const before = (await saved()).document.channel.templates.ownerUpdate;
-      // Nobody of the team has written lately: WhatsApp takes only templates.
-      const inner = globalThis.fetch;
-      vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
-        const body = String(init?.body ?? "");
-        return /"to":"97250000000[19]"/.test(body) &&
-          !body.includes('"template"')
-          ? new Response(JSON.stringify({ error: { code: 131047 } }), {
-              status: 400,
-            })
-          : inner(url, init);
-      });
       outside.answers = [
         { text: "Hello." },
         { tool: "pass_request_to_owner", input: { request: "call me back" } },
@@ -630,7 +610,7 @@ describe(
       await vi.waitFor(async () => expect(await handled()).toBe(2), {
         timeout: 10_000,
       });
-      expect(sentTo(OWNER)).toEqual([before]);
+      expect(templatesTo(OWNER)).toEqual([before]);
       expect(sentTo("972500000009")).toEqual([]);
     });
 

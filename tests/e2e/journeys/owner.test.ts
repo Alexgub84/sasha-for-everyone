@@ -8,17 +8,9 @@ import {
   say,
   sentTo,
   startAssistant,
-  type Business,
 } from "./assistant.js";
 
 const CUSTOMER = "972500000062";
-
-const approve = (system: System, business: Business): void =>
-  system.world.whatsapp.approveTemplate(
-    "example_owner_update",
-    OWNERS[business].templates,
-    1
-  );
 
 it.each([
   {
@@ -44,7 +36,6 @@ it.each([
   async (journey) => {
     const system = await startAssistant(journey.business);
     const owner = OWNERS[journey.business].phone;
-    approve(system, journey.business);
     if (journey.tool) {
       system.world.ai.reply("en");
       system.world.ai.callTool("record_stop_request", {});
@@ -92,8 +83,6 @@ const requests = (system: System): Promise<Record<string, unknown>[]> =>
 
 it("saves a request and tells the owner (dentist, Hebrew)", async () => {
   const system = await startAssistant("dentist");
-  approve(system, "dentist");
-
   await asksForTheOwner(system);
 
   expect(given(system)[0]!.tools).toContain("pass_request_to_owner");
@@ -109,7 +98,8 @@ it("saves a request and tells the owner (dentist, Hebrew)", async () => {
 
 it("keeps a request marked as not sent when the notice is refused (dentist, Hebrew)", async () => {
   const system = await startAssistant("dentist");
-  // No approved template, and the owner never wrote: WhatsApp refuses both.
+  // The template is not approved: WhatsApp refuses the notice.
+  system.world.whatsapp.reset();
 
   await asksForTheOwner(system);
 

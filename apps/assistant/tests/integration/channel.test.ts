@@ -90,7 +90,47 @@ describe("WhatsApp sending", () => {
 
   it("does not use it for another refusal", async () => {
     const bodies = meta(100);
-    const result = await client().sendOwnerNotice(CHAT, "hello");
+    const result = await client().sendCustomerNotice(CHAT, "hello", NOTICE);
+    expect(result.success).toBe(false);
+    expect(bodies).toHaveLength(1);
+  });
+
+  const params = (bodies: Record<string, unknown>[]) =>
+    bodies.map(
+      (b) =>
+        (
+          b as {
+            template: { components: { parameters: { text: string }[] }[] };
+          }
+        ).template.components[0]!.parameters[0]!.text
+    );
+
+  it("sends the owner the template, split between whole lines", async () => {
+    const bodies = meta();
+    // Joined by one space, the first two are exactly 1024.
+    const lines = ["a".repeat(511), "b".repeat(512), "c"];
+    await expect(
+      client().sendOwnerNotice(CHAT, lines.join("\n"))
+    ).resolves.toMatchObject({ success: true });
+    expect(bodies[0]).toMatchObject({
+      type: "template",
+      template: { name: "team_update", language: { code: "he" } },
+    });
+    expect(params(bodies)).toEqual([`${lines[0]} ${lines[1]}`, "c"]);
+  });
+
+  it("cuts one line that is longer than a whole part", async () => {
+    const bodies = meta();
+    await client().sendOwnerNotice(CHAT, `head\n${"a".repeat(2000)}`);
+    expect(params(bodies)).toEqual(["head", "a".repeat(1024)]);
+  });
+
+  it("stops at the first part the owner does not get", async () => {
+    const bodies = meta(100);
+    const result = await client().sendOwnerNotice(
+      CHAT,
+      ["a".repeat(600), "b".repeat(600)].join("\n")
+    );
     expect(result.success).toBe(false);
     expect(bodies).toHaveLength(1);
   });

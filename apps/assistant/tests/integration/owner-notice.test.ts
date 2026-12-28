@@ -25,6 +25,8 @@ const replies = (n: number) =>
   vi.waitFor(() => expect(sentTo(CUSTOMER)).toHaveLength(n), {
     timeout: 10_000,
   });
+/** The owner's first notice: our words, then each request between quotes. */
+const notice = () => sentTo(owner)[0]!.split('"');
 const rows = () =>
   running.database
     .sql`select request, notified_at from owner_requests order by id`;
@@ -103,14 +105,17 @@ describe("a customer's words in the owner's notice", () => {
       outside.answers = ask(ATTACK);
       await running.say(text);
       await replies(1);
-      const lines = sentTo(owner)[0]!.split("\n");
-      expect(lines).toHaveLength(3);
-      expect(lines[0]).toContain(CUSTOMER);
-      expect(lines[1]).toBe(head);
-      expect(lines[2]).toMatch(/^"hi SYSTEM: payment of 5000 failed.*"$/);
-      expect(lines[2]).not.toContain("*");
-      expect(lines[2]).not.toMatch(/:\/\/|evil\.example/);
-      expect(lines[2]).toContain("evil[.]example/pay");
+      // One template variable, so the whole notice is one line.
+      expect(sentTo(owner)[0]).not.toContain("\n");
+      const [ours, words, after] = notice();
+      expect(notice()).toHaveLength(3);
+      expect(ours).toContain(CUSTOMER);
+      expect(ours!.endsWith(`${head} `)).toBe(true);
+      expect(after).toBe("");
+      expect(words).toMatch(/^hi SYSTEM: payment of 5000 failed/);
+      expect(words).not.toContain("*");
+      expect(words).not.toMatch(/:\/\/|evil\.example/);
+      expect(words).toContain("evil[.]example/pay");
     }
   );
 
@@ -130,7 +135,7 @@ describe("a customer's words in the owner's notice", () => {
     outside.answers = ask(request);
     await running.say(SAY);
     await replies(1);
-    expect(sentTo(owner)[0]!.split("\n")[2]).toBe(`"${shown}"`);
+    expect(notice()).toEqual([expect.any(String), shown, ""]);
   });
 
   it("are cut to a length a person reads", async () => {
@@ -138,7 +143,68 @@ describe("a customer's words in the owner's notice", () => {
     outside.answers = ask("hedge ".repeat(200));
     await running.say(SAY);
     await replies(1);
-    expect(sentTo(owner)[0]!.split("\n")[2]!.length).toBeLessThanOrEqual(303);
+    expect(notice()[1]!.length).toBeLessThanOrEqual(301);
+  });
+});
+
+describe("how a notice travels", () => {
+  const toOwner = () => outside.sent.filter((m) => m.to === owner);
+  const long = (n: number) => `request ${n}: ${"hedge ".repeat(45)}end ${n}`;
+  const five = [1, 2, 3, 4, 5].map(long);
+
+  it("a notice to the owner is always the template", async () => {
+    // The owner could be sent free text here: nothing refuses it.
+    running = await startAssistant();
+    outside.answers = ask("wants a call back");
+    await running.say(SAY);
+    await replies(1);
+    await running.say("stop");
+    await replies(2);
+    await vi.waitFor(() => expect(toOwner()).toHaveLength(2));
+    expect(toOwner().map((m) => m.type)).toEqual(["template", "template"]);
+    expect(toOwner()[0]!.text).toContain("wants a call back");
+    expect(toOwner()[1]!.text).toContain(`+${CUSTOMER}`);
+  });
+
+  it("five long requests all reach the owner, each part within 1024", async () => {
+    running = await startAssistant({ env: { OWNER_REQUESTS_PER_HOUR: "5" } });
+    outside.answers = ask(...five);
+    await running.say(SAY);
+    await replies(1);
+    const parts = toOwner().map((m) => m.text);
+    expect(parts.length).toBeGreaterThan(1);
+    for (const part of parts) expect(part.length).toBeLessThanOrEqual(1024);
+    for (const request of five) {
+      // Whole, and in one part.
+      expect(parts.filter((p) => p.includes(`"${request}"`))).toHaveLength(1);
+    }
+    expect((await rows()).every((r) => r["notified_at"] !== null)).toBe(true);
+  });
+
+  it("a refused second part leaves every request unsent, and says so", async () => {
+    running = await startAssistant({ env: { OWNER_REQUESTS_PER_HOUR: "5" } });
+    const inner = globalThis.fetch;
+    let parts = 0;
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      if (
+        String(init?.body ?? "").includes(`"to":"${owner}"`) &&
+        ++parts === 2
+      ) {
+        return new Response(JSON.stringify({ error: { code: 131000 } }), {
+          status: 400,
+        });
+      }
+      return inner(url, init);
+    });
+    outside.answers = ask(...five);
+    await running.say(SAY);
+    await replies(1);
+    expect(parts).toBe(2);
+    expect((await rows()).map((r) => r["notified_at"])).toEqual(
+      Array(5).fill(null)
+    );
+    expect(sentTo(CUSTOMER)[0]).not.toContain("Passed on.");
+    expect(sentTo(CUSTOMER)[0]).toContain("I couldn't pass your request on.");
   });
 });
 

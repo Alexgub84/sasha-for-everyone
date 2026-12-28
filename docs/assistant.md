@@ -82,9 +82,9 @@ when there is one, the row keeps `notified_at` empty, and the log says
 `owner not told of a request`. The settings require an admin with a phone, so
 "no owner number" happens only to code that builds a team without one.
 
-In the notice the request stands under a line that says these are the
-customer's words: quoted, on one line, at most 300 characters, without bold and
-other marks, and with links and addresses written so that they cannot be tapped
+In the notice the request stands after a sentence that says these are the
+customer's words: between quotes, on one line, at most 300 characters, without
+bold and other marks, and with links and addresses written so that they cannot be tapped
 (`evil[.]example`). Phone numbers inside it stay as written. The notice holds no
 customer name.
 
@@ -95,11 +95,16 @@ was not messaged again about it, and the business's `contact` when there is one.
 Nothing sends them later. The notice of a wish to stop is not counted here; it
 has its own limit of one per person an hour.
 
-WhatsApp delivers a free text to the owner only within 24 hours of the owner's
-last message to the business number. Outside it the `ownerUpdate` template is
-sent instead, and it must be approved with one variable. WhatsApp can also
-accept a message and report later that it was not delivered: such a request is
-marked as sent, and the failure appears only in the log.
+Every notice to the owner, of a request or of a wish to stop, goes by the
+`ownerUpdate` template and never as free text, also within 24 hours of the
+owner's last message. The template must be approved with one variable. Without
+that approval the owner gets no notice at all, and the customer who asked for
+something hears that it could not be passed on. A notice longer than the 1024
+characters of one variable goes as several messages, split between whole lines.
+It counts as told only when WhatsApp took every part, so a part the owner already
+got may belong to a request that is marked as not sent. WhatsApp can also accept
+a message and report later that it was not delivered: such a request is marked as
+sent, and the failure appears only in the log.
 
 That she does not say "passed on" without calling the tool is held by her
 instructions only.
