@@ -12,7 +12,8 @@ import type {
 import type { AppConfig } from "../config.js";
 import type { IncomingMessage } from "../conversation/types.js";
 import type { BotInstance } from "../instances/types.js";
-import type { AiResponse, IAiClient } from "../services/ai/types.js";
+import type { AiResponse } from "../services/ai/types.js";
+import type { ICountedAiClient } from "../services/ai-call-log.js";
 import type { IChannelClient } from "../services/channel/types.js";
 import type { IClientStore } from "../services/client-store/types.js";
 import type { ISessionStore, Session } from "../services/session/types.js";
@@ -152,7 +153,8 @@ export interface Shared {
   current(): { business: BusinessConfig; team: TeamDirectory };
   db: DbClient;
   channelClient: IChannelClient;
-  aiClient: IAiClient;
+  /** Counted and recorded: each call says whose conversation it is. */
+  aiClient: ICountedAiClient;
   sessionStore: ISessionStore;
   clientStore: IClientStore;
   log: PinoLike;

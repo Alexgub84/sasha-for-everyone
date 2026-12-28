@@ -69,6 +69,8 @@ describe("a message is answered", () => {
     await vi.waitFor(async () => {
       const calls = await sql`select response_text from ai_calls order by id`;
       expect(calls.map((c) => c["response_text"])).toEqual([
+        // A message in Latin letters is asked about its language first.
+        ...(/[a-z]/i.test(text) ? ["en"] : []),
         "First.",
         "Second.",
       ]);

@@ -4,6 +4,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The question which language a message is in, and the rewrite of a reply with
+  forbidden words, now count toward the daily token budget and have their own
+  rows in `ai_calls`. With the budget spent, the language is no longer asked
+  (#11).
+
 ### Added
 
 - `npm run person:erase -w @sasha/assistant -- <phone>`: erases one person from

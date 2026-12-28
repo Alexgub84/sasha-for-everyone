@@ -381,7 +381,8 @@ describe("a module's hooks, addresses and jobs", () => {
     expect(seen).toContain("good job");
     const { sql } = running.database;
     await vi.waitFor(async () =>
-      expect(await sql`select 1 from ai_calls`).toHaveLength(1)
+      // The language question and the answer.
+      expect(await sql`select 1 from ai_calls`).toHaveLength(2)
     );
     expect(running.log.join("")).not.toMatch(/Dana|972500000021/);
   });

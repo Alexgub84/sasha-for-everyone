@@ -12,7 +12,7 @@ export interface BudgetGuardOptions {
   initialDailyTokens?: number;
   /**
    * Edge-triggered once when the rolling 24h spend first crosses the budget
-   * (i.e. the bot starts deflecting ALL customers). Fires from `recordSuccess`
+   * (i.e. the bot starts deflecting ALL customers). Fires from `recordTokens`
    * on the crossing event only — NOT on every over-budget turn. Latch resets
    * when the window prunes back under the cap, so a genuine next-day
    * re-exhaustion re-fires. Optional: omit to disable ops alerting.
@@ -76,6 +76,23 @@ export function createInMemoryBudgetGuard(
     return true;
   }
 
+  function recordTokens(tokens: number): void {
+    const now = Date.now();
+    // Prune + observe the pre-push total first: if the rolling window has
+    // fallen back under the cap (e.g. a day rolled over), this clears the
+    // latch so a fresh crossing re-alerts.
+    dailyTotal(now);
+    tokenEvents.push({ at: now, tokens });
+    const total = dailyTotal(now);
+    if (total >= opts.dailyTokenBudget && !dailyBudgetFired) {
+      dailyBudgetFired = true;
+      opts.onDailyBudgetExhausted?.({
+        used: total,
+        budget: opts.dailyTokenBudget,
+      });
+    }
+  }
+
   return {
     checkBefore({ sessionTurnCount }): BudgetCheckResult {
       const now = Date.now();
@@ -90,23 +107,11 @@ export function createInMemoryBudgetGuard(
       }
       return { allowed: true };
     },
+    recordTokens,
     recordSuccess(tokens: number): void {
-      const now = Date.now();
-      // Prune + observe the pre-push total first: if the rolling window has
-      // fallen back under the cap (e.g. a day rolled over), this clears the
-      // latch so a fresh crossing re-alerts.
-      dailyTotal(now);
-      tokenEvents.push({ at: now, tokens });
+      recordTokens(tokens);
       consecutiveFailures = 0;
       circuitOpenedAt = null;
-      const total = dailyTotal(now);
-      if (total >= opts.dailyTokenBudget && !dailyBudgetFired) {
-        dailyBudgetFired = true;
-        opts.onDailyBudgetExhausted?.({
-          used: total,
-          budget: opts.dailyTokenBudget,
-        });
-      }
     },
     recordFailure(): void {
       consecutiveFailures += 1;

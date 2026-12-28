@@ -47,8 +47,11 @@ import type { ChannelKind, PinoLike, Lang, Turn } from "../modules/types.js";
 import { isOn, type Started } from "../modules/index.js";
 import { createSessionCloser } from "../modules/session-close/index.js";
 import { resolveInstance } from "../routing/instance-router.js";
-import type { IAiClient, AiResponse } from "../services/ai/types.js";
-import { recordAiCall } from "../services/ai-call-log.js";
+import type { AiResponse } from "../services/ai/types.js";
+import {
+  recordAiCall,
+  type ICountedAiClient,
+} from "../services/ai-call-log.js";
 import type { IBudgetGuard } from "../services/budget/types.js";
 import { chatIdToPhone, phoneToChatId } from "../services/channel/chat-id.js";
 import type { IChannelClient } from "../services/channel/types.js";
@@ -73,7 +76,7 @@ import { normalizePhone } from "../utils/phone.js";
 export interface HandlerDeps {
   db: DbClient;
   channelClient: IChannelClient;
-  aiClient: IAiClient;
+  aiClient: ICountedAiClient;
   sessionStore: ISessionStore;
   clientStore: IClientStore;
   budgetGuard: IBudgetGuard;
@@ -648,6 +651,12 @@ async function answer(msg: IncomingMessage, deps: HandlerDeps): Promise<void> {
   const customer =
     !team.phonesWithRole("admin").includes(phone) &&
     !team.phonesWithRole("worker").includes(phone);
+  /** Whose calls to the model these are. */
+  const call = {
+    sessionKey: session.key,
+    conversationId: session.conversationId,
+    chatId: msg.chatId,
+  };
   // Before the language is looked at: a model may be asked for that.
   const limit = budgetGuard.checkBefore({
     sessionTurnCount: earlier.filter((m) => m.role === "assistant").length,
@@ -693,7 +702,10 @@ async function answer(msg: IncomingMessage, deps: HandlerDeps): Promise<void> {
   } else if (fresh || session.detectedLang === null) {
     // A first message of a thumb or a number tells nothing: no notice for it.
     const silent = tellsNoLanguage(msg.text);
-    const detected = silent ? undefined : await detectLang(msg.text, aiClient);
+    // Over the budget or with the breaker open, the letters alone decide.
+    const detected = silent
+      ? undefined
+      : await detectLang(msg.text, limit.allowed ? aiClient : null, call);
     if (detected === "failed") {
       // Guessed from the letters and not kept, so it is asked again.
       const guess = answerLang(msg.text, lang) as SupportedLang;
@@ -837,11 +849,14 @@ async function answer(msg: IncomingMessage, deps: HandlerDeps): Promise<void> {
 
   const started = Date.now();
   let response: AiResponse;
+  /** The model failed, but not before it heard a wish or a request. */
+  let unanswered = false;
   try {
     response = await aiClient.chat({
       messages,
       systemPrompt,
       maxRetries: 4,
+      call,
       ...(tools ? { tools, maxSteps: MAX_TOOL_STEPS } : {}),
     });
   } catch (err) {
@@ -853,11 +868,11 @@ async function answer(msg: IncomingMessage, deps: HandlerDeps): Promise<void> {
       return;
     }
     response = { text: "", toolCalls: [], usage: null };
+    unanswered = true;
   }
-  budgetGuard.recordSuccess(
-    (response.usage?.promptTokens ?? 0) +
-      (response.usage?.completionTokens ?? 0)
-  );
+  // Only this answer feeds the pause after failures. Its tokens are counted
+  // already. A turn that heard a wish or a request ends the pause as well.
+  budgetGuard.recordSuccess(0);
 
   const closing = response.toolCalls.some(
     (c) => c.toolName === "end_conversation"
@@ -902,6 +917,7 @@ async function answer(msg: IncomingMessage, deps: HandlerDeps): Promise<void> {
           ],
           systemPrompt,
           maxRetries: 4,
+          call,
         });
         const second = screen(retry.text);
         own = retry.text !== "" && !second.leak;
@@ -971,28 +987,24 @@ async function answer(msg: IncomingMessage, deps: HandlerDeps): Promise<void> {
     lifecycleEmitter.emit({ type: "assistant.message", ...who, text: reply });
   }
   await safe("touch", log, () => sessionStore.touchSession(session.key));
-  await safe("ai call record", log, () =>
-    recordAiCall(deps.db, {
-      sessionKey: session.key,
-      conversationId: session.conversationId,
-      chatId: msg.chatId,
-      requestId: randomUUID(),
-      model: response.modelId ?? "unknown",
-      systemPrompt,
-      messages,
-      responseText: reply,
-      toolCalls: response.toolCalls.map((c) => ({
-        toolName: c.toolName,
-        args: c.args,
-      })),
-      promptTokens: response.usage?.promptTokens ?? 0,
-      completionTokens: response.usage?.completionTokens ?? 0,
-      cacheReadInputTokens: response.usage?.cacheReadInputTokens ?? 0,
-      cacheCreationInputTokens: response.usage?.cacheCreationInputTokens ?? 0,
-      latencyMs: Date.now() - started,
-      createdAt: new Date(),
-    })
-  );
+  // No answer came back to be recorded: the turn itself is, with no tokens.
+  if (unanswered) {
+    await safe("ai call record", log, () =>
+      recordAiCall(deps.db, {
+        ...call,
+        requestId: randomUUID(),
+        model: "unknown",
+        systemPrompt,
+        messages,
+        responseText: reply,
+        toolCalls: [],
+        promptTokens: 0,
+        completionTokens: 0,
+        latencyMs: Date.now() - started,
+        createdAt: new Date(),
+      })
+    );
+  }
   for (const { module, runtime } of modulesNow) {
     await safe("module settle", log, async () =>
       runtime.settle?.(turn, response, services[module.id] ?? {})
