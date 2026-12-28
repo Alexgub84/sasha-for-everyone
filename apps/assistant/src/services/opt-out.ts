@@ -13,7 +13,7 @@ export type OptOutCommand = "stop" | "resume";
 // Fixed words between single spaces, so no input can make these slow.
 // The phrases of the languages other than Hebrew and English were written by a
 // model and are NOT CHECKED BY A NATIVE SPEAKER. Keep each one narrow: a wrong
-// stop silences a customer. Arabic vowel marks are removed before matching.
+// stop silences a customer.
 const PHRASES: Record<SupportedLang, Record<OptOutCommand, RegExp[]>> = {
   en: {
     stop: [
@@ -105,24 +105,44 @@ const PHRASES: Record<SupportedLang, Record<OptOutCommand, RegExp[]>> = {
   },
 };
 
+/** What is not a letter, a digit or `kept` becomes one space. */
+const words = (text: string, kept: RegExp): string =>
+  text.replace(kept, " ").replace(/ +/g, " ").trim();
+
+/**
+ * The two ways a message is read. The second drops every mark: Hebrew and
+ * English are also matched on it, so a mark never hides their words.
+ */
+function readings(text: string): { marked: string; bare: string } {
+  const lower = text.toLowerCase().replace(/[\u2019]/g, "'");
+  const marked = lower
+    // Two Russian letters that are written with a mark when decomposed.
+    .replace(/\u0438\u0306/g, "\u0439")
+    .replace(/\u0435\u0308/g, "\u0451")
+    // Latin accents and Hebrew points, before they can join a letter.
+    .replace(/[\u0300-\u036F]|(?=\p{M})[\u0591-\u05C7]/gu, "")
+    .normalize("NFC")
+    // Emoji variation and keycap marks, and Arabic vowel marks.
+    .replace(/[\uFE00-\uFE0F\u20E3\u0640\u064B-\u065F]+/g, "");
+  return {
+    // Marks stay: Thai words and others are spelt with them.
+    marked: words(marked, /[^\p{L}\p{M}\p{N}' ]+/gu),
+    bare: words(lower, /[^\p{L}\p{N}' ]+/gu),
+  };
+}
+
 /** The command a whole message says, and the language whose words it used. */
 function match(
   text: string
 ): { command: OptOutCommand; lang: SupportedLang } | null {
   if (text.length > 80) return null;
-  const said = text
-    .normalize("NFC")
-    .toLowerCase()
-    .replace(/[\u2019]/g, "'")
-    // Emoji variation and keycap marks, and Arabic vowel marks.
-    .replace(/[\uFE00-\uFE0F\u20E3\u0640\u064B-\u065F]+/g, "")
-    // Marks stay: Thai words and others are spelt with them.
-    .replace(/[^\p{L}\p{M}\p{N}' ]+/gu, " ")
-    .replace(/ +/g, " ")
-    .trim();
+  const { marked, bare } = readings(text);
   for (const command of ["stop", "resume"] as const) {
     for (const lang of SUPPORTED_LANGS) {
-      if (!PHRASES[lang][command].some((re) => re.test(said))) continue;
+      const said = lang === "he" || lang === "en" ? [marked, bare] : [marked];
+      if (!PHRASES[lang][command].some((re) => said.some((x) => re.test(x)))) {
+        continue;
+      }
       // "stop?" asks something; the model reads it.
       return command === "stop" && isQuestion(text) ? null : { command, lang };
     }

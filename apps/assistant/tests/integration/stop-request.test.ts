@@ -257,6 +257,47 @@ describe("stop and start in every configurable language", () => {
       expect(optOutCommand(text)).toBe(text.includes("1") ? null : "stop")
   );
 
+  // Each of these stopped, or started again, when every mark was dropped.
+  it.each([
+    ["a Hebrew point on the last letter", "הסר\u05B0", "stop"],
+    ["a Hebrew point inside the word", "ה\u05B8סר", "stop"],
+    ["a Hebrew point after a sentence", "תפסיקו לשלוח לי\u05B4", "stop"],
+    ["a Hebrew maqaf between words", "תפסיקו\u05BEלשלוח לי", "stop"],
+    ["an accent on an English word", "stop\u0301", "stop"],
+    ["an accent inside an English word", "sto\u0301p", "stop"],
+    ["an accent between words", "please\u0301stop", "stop"],
+    ["a circle mark after it", "stop\u20DD", "stop"],
+    ["a Hebrew start with a point", "תחזרו לשלוח לי\u05B8", "resume"],
+    ["an English start with an accent", "start\u0301", "resume"],
+  ])("%s is still obeyed", (_what, text, command) => {
+    expect(optOutCommand(text)).toBe(command);
+  });
+
+  it.each(["стоп", "หยุดส่งข้อความ", "አቁም"])(
+    "%s stops also over the rate limit",
+    async (text) => {
+      outside = stubOutside();
+      const app = await startAssistant({
+        env: { RATE_LIMIT_PER_SENDER_MAX: "1" },
+      });
+      try {
+        await app.say("👍", "972500000022");
+        await answered("972500000022");
+        await app.say(text, "972500000022");
+        await vi.waitFor(
+          async () =>
+            expect(await isSuppressed(app.database.db, "972500000022")).toBe(
+              true
+            ),
+          { timeout: 10_000 }
+        );
+        await vi.waitFor(() => expect(sentTo("972500000022")).toHaveLength(2));
+      } finally {
+        await app.stop();
+      }
+    }
+  );
+
   it("every configurable language can stop and start", async () => {
     outside = stubOutside();
     const app = await startAssistant({
