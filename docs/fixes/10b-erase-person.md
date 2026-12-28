@@ -18,8 +18,9 @@
   WhatsApp id can encode a number), a former team member's number in older saved
   settings, a sign-up's own link to another number, backups, logs of providers
   and the owner's phone. A message or an ad form answer arriving while the
-  command runs, or fetched after it, can bring the person back. A lead of another
-  country with the same last nine digits goes too. Not run on a live database.
+  command runs, or fetched after it, can bring the person back. A lead or ad form
+  number of another country with the same last nine digits is not erased: it is
+  only listed, with its stored number. Not run on a live database.
 
 ## The same fault elsewhere
 
