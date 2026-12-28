@@ -124,6 +124,13 @@ const envSchema = z.object({
   INBOUND_RECOVERY_MINUTES: wholeNumber("INBOUND_RECOVERY_MINUTES", 60),
   /** Ids of received messages are kept this long. */
   INBOUND_KEEP_DAYS: wholeNumber("INBOUND_KEEP_DAYS", 14),
+  /** What the model was told and answered is kept this long. */
+  AI_CALL_CONTENT_KEEP_DAYS: wholeNumber(
+    "AI_CALL_CONTENT_KEEP_DAYS",
+    30,
+    1,
+    36_500
+  ),
   /** Requests of one person that reach the owner in an hour. */
   OWNER_REQUESTS_PER_HOUR: wholeNumber("OWNER_REQUESTS_PER_HOUR", 3),
   RATE_LIMIT_PER_SENDER_MAX: wholeNumber("RATE_LIMIT_PER_SENDER_MAX", 20),

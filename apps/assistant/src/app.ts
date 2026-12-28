@@ -36,6 +36,7 @@ import {
   countedAiClient,
   type ICountedAiClient,
 } from "./services/ai-call-log.js";
+import { startAiCallRetention } from "./services/ai-call-retention.js";
 import { createFailoverAiClient } from "./services/ai/failover.js";
 import { createAiClientFromSettings } from "./services/ai/real.js";
 import type { IAiClient } from "./services/ai/types.js";
@@ -562,6 +563,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.decorate("runJobs", async (now: Date) => {
     if (await readNow()) await runJobs(started, now, shared);
   });
+
+  // Last, so that a start that fails leaves no update behind.
+  const retention = startAiCallRetention({
+    db,
+    keepDays: config.AI_CALL_CONTENT_KEEP_DAYS,
+    log,
+  });
+  app.addHook("onClose", retention.stop);
 
   return app;
 }

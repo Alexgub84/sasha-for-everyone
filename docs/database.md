@@ -13,7 +13,7 @@ The application writes times in UTC.
 | ------------------------------ | ----------------------------------------------------------- |
 | `sessions`                     | One person's chat with the assistant.                       |
 | `session_messages`             | One message of a chat; whether the model wrote a reply.     |
-| `ai_calls`                     | One request to the AI model, with its answer and tokens.    |
+| `ai_calls`                     | One request to the AI model; its words are emptied later.   |
 | `clients`                      | A customer's name and e-mail. Nothing writes it yet.        |
 | `leads`                        | One possible sale.                                          |
 | `conversations`                | One note in a lead's history.                               |
@@ -35,6 +35,10 @@ The application writes times in UTC.
 | `inbound_messages`             | The id of each received message, so none is answered twice. |
 | `owner_requests`               | What a customer asked to have passed on to the owner.       |
 | `contact_suppressions`         | A number the application must not contact.                  |
+
+`ai_calls` has a partial index, `ai_calls_with_words_idx`, by date over the calls
+whose words are not yet emptied: the removal of old words takes its batches from
+it.
 
 ## When something is deleted
 
