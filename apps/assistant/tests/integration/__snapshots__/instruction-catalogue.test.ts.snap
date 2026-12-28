@@ -1,0 +1,24 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`marks what protects people as safety, and two texts as editable 1`] = `
+[
+  "base.business-wishes",
+  "base.closing-block",
+  "base.closing-block.and",
+  "base.closing-block.value",
+  "base.closing-block.values",
+  "owner-request",
+  "owner-request.tool",
+  "owner-request.tool-empty",
+  "owner-request.tool-failed",
+  "owner-request.tool-request",
+  "persona-identity.ai-admission",
+  "persona-identity.no-impersonation",
+  "persona-identity.owner-claim",
+  "safety-rails",
+  "safety-rails.goal",
+  "stop-request",
+  "stop-request.tool",
+  "stop-request.tool-failed",
+]
+`;

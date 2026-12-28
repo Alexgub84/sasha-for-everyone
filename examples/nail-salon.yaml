@@ -1,0 +1,49 @@
+# An invented business: a nail studio with two people. English first.
+# Everyone here is made up; see scripts/example-cast.md.
+id: example-nail-studio
+brandName: "Coral"
+displayName:
+  en: "Coral Nail Studio"
+  he: "סטודיו קורל לציפורניים"
+# Given to a customer when a request could not be passed on to the owner.
+contact: "hello@example.com"
+defaultLang: en
+supportedLangs: [en, he]
+timezone: "Europe/London"
+brandVoice: friendly-relaxed
+
+team:
+  - name: { he: "שירה", en: "Shira" }
+    phone: "972500000031"
+    email: "shira@example.com"
+    roles: [admin, worker]
+    leadKey: "shira"
+  - name: { he: "ליאת", en: "Liat" }
+    phone: "972500000032"
+    roles: [worker]
+
+channel:
+  templateLang: "en_US"
+  templates:
+    ownerUpdate: example_owner_update
+    alert: example_alert
+    meetingReminder: example_meeting_reminder
+
+eveningNotifications:
+  reminderHour: 17
+  summaryHour: 21
+
+# Sent when a voice message cannot be turned into text.
+voicePleaseTypeMessage:
+  en: "I could not hear that one. Could you type it?"
+  he: "לא הצלחתי לשמוע את ההקלטה. אפשר לכתוב?"
+
+modules:
+  persona-identity:
+    name: { en: "Mika", he: "מיקה" }
+    selfGender: feminine
+    operator: { en: "Shira", he: "שירה" }
+    operatorGender: feminine
+    operatorRole: { en: "studio owner", he: "בעלת הסטודיו" }
+  persona-rules: { tone: casual }
+  session-close: {}

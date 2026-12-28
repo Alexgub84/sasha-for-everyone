@@ -1,0 +1,13 @@
+id: fixture-business
+timezone: "Europe/London"
+displayName:
+  en: "Fixture Business"
+  he: "עסק לדוגמה"
+team:
+  - name: { he: "תמיר", en: "Tamir" }
+    phone: "972500000001"
+    roles: [admin]
+channel:
+  templates:
+    ownerUpdate: example_owner_update
+    meetingReminder: example_meeting_reminder

@@ -1,0 +1,16 @@
+# The smallest settings file that loads: only what is required.
+# Everyone here is made up; see scripts/example-cast.md.
+id: my-business
+timezone: "Europe/London"
+displayName:
+  en: "My Business"
+  he: "העסק שלי"
+team:
+  - name: { he: "אבנר", en: "Avner" }
+    phone: "972500000041"
+    roles: [admin]
+channel:
+  templates:
+    ownerUpdate: example_owner_update
+    alert: example_alert
+    meetingReminder: example_meeting_reminder

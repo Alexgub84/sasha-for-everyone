@@ -1,0 +1,24 @@
+node_modules
+dist
+*.tsbuildinfo
+coverage
+
+# Settings and keys never enter git. Only the examples are tracked.
+.env
+.env.*
+!.env.example
+# Your own business settings (the invented ones live in examples/).
+/business.yaml
+*.local
+local-logs/
+
+*.log
+.DS_Store
+.vscode/settings.json
+.idea/
+
+.claude/worktrees/
+.claude/scheduled_tasks.lock
+
+# Reports of the conversation tests
+conversation-quality-reports/

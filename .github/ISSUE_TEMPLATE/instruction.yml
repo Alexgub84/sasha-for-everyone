@@ -1,0 +1,43 @@
+name: Suggest a better instruction
+description: A better wording for something the assistant is told or says
+labels: [instructions]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        All the texts are on the page docs/instructions.md. Use invented names
+        and examples only.
+  - type: input
+    id: text
+    attributes:
+      label: Which text
+      description: Its key or its title, as on the page.
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: What she said, or would say
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: What she should say instead
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: An invented example conversation
+  - type: input
+    id: language
+    attributes:
+      label: Language
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Private data
+      options:
+        - label: There is no real name, number, message or key in this suggestion
+          required: true

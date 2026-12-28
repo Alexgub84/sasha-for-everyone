@@ -1,0 +1,32 @@
+# An invented business: a dentist who works alone. Hebrew only.
+# Everyone here is made up; see scripts/example-cast.md.
+id: example-dentist
+displayName:
+  en: "Alon Dental Clinic"
+  he: "מרפאת השיניים של דוקטור אלון"
+defaultLang: he
+supportedLangs: [he]
+timezone: "Asia/Jerusalem"
+brandVoice: calm-and-precise
+
+team:
+  - name: { he: "אלון", en: "Alon" }
+    phone: "972500000051"
+    roles: [admin]
+
+channel:
+  templates:
+    ownerUpdate: example_owner_update
+    alert: example_alert
+    meetingReminder: example_meeting_reminder
+
+modules:
+  persona-identity:
+    name: { en: "Ido", he: "עידו" }
+    selfGender: masculine
+    operator: { en: "Alon", he: "אלון" }
+    operatorGender: masculine
+    operatorRole: { en: "dentist", he: "רופא שיניים" }
+  persona-rules:
+    tone: balanced
+  customer-memory: {}

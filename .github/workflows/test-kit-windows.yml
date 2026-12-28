@@ -1,0 +1,54 @@
+name: Test kit on Windows
+
+# Windows minutes cost more, so this runs only when the kit, its tests or the
+# dependencies change, or when asked for by hand.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "tests/kit/**"
+      - "tests/outside-world/**"
+      - "tests/programs/**"
+      - "tests/vitest.config.ts"
+      - "tests/e2e/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/test-kit-windows.yml"
+  push:
+    branches: [main, "feat/**"]
+    paths:
+      - "tests/kit/**"
+      - "tests/outside-world/**"
+      - "tests/programs/**"
+      - "tests/vitest.config.ts"
+      - "tests/e2e/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/test-kit-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  end-to-end:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: End-to-end tests
+        run: npm run test:e2e

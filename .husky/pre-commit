@@ -1,0 +1,8 @@
+# Secret scan when gitleaks is installed; CI runs the same scan on every change.
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks protect --staged --no-banner --redact || exit 1
+else
+  echo "gitleaks is not installed, skipping the local secret scan (https://github.com/gitleaks/gitleaks)" >&2
+fi
+
+npx lint-staged && npm run lint && npm run typecheck

@@ -1,0 +1,7 @@
+dist
+coverage
+package-lock.json
+.claude
+CODE_OF_CONDUCT.md
+packages/db/drizzle
+docs/instructions.md

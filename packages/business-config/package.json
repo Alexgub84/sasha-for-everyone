@@ -1,0 +1,26 @@
+{
+  "name": "@sasha/business-config",
+  "version": "0.0.1",
+  "license": "MIT",
+  "private": true,
+  "description": "The settings of one business: the yaml schema, its loader and the team directory.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "yaml": "2.9.0",
+    "zod": "4.6.7"
+  },
+  "engines": {
+    "node": "^22.12.0"
+  }
+}

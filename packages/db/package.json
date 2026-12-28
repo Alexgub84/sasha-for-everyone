@@ -1,0 +1,92 @@
+{
+  "name": "@sasha/db",
+  "version": "0.0.1",
+  "license": "MIT",
+  "private": true,
+  "description": "The database: tables, migrations, the Postgres client and the shared reads and writes.",
+  "type": "module",
+  "exports": {
+    "./schema": {
+      "types": "./dist/schema.d.ts",
+      "default": "./dist/schema.js"
+    },
+    "./client": {
+      "types": "./dist/client.d.ts",
+      "default": "./dist/client.js"
+    },
+    "./migrate": {
+      "types": "./dist/migrate.d.ts",
+      "default": "./dist/migrate.js"
+    },
+    "./state": {
+      "types": "./dist/state.d.ts",
+      "default": "./dist/state.js"
+    },
+    "./errors": {
+      "types": "./dist/errors.d.ts",
+      "default": "./dist/errors.js"
+    },
+    "./leads": {
+      "types": "./dist/leads.d.ts",
+      "default": "./dist/leads.js"
+    },
+    "./business-settings": {
+      "types": "./dist/business-settings.d.ts",
+      "default": "./dist/business-settings.js"
+    },
+    "./instruction-defaults": {
+      "types": "./dist/instruction-defaults.d.ts",
+      "default": "./dist/instruction-defaults.js"
+    },
+    "./settings": {
+      "types": "./dist/settings.d.ts",
+      "default": "./dist/settings.js"
+    },
+    "./meta-leads": {
+      "types": "./dist/meta-leads.d.ts",
+      "default": "./dist/meta-leads.js"
+    },
+    "./contact-suppressions": {
+      "types": "./dist/contact-suppressions.d.ts",
+      "default": "./dist/contact-suppressions.js"
+    },
+    "./owner-requests": {
+      "types": "./dist/owner-requests.d.ts",
+      "default": "./dist/owner-requests.js"
+    },
+    "./inbound-messages": {
+      "types": "./dist/inbound-messages.d.ts",
+      "default": "./dist/inbound-messages.js"
+    },
+    "./instruction-overrides": {
+      "types": "./dist/instruction-overrides.d.ts",
+      "default": "./dist/instruction-overrides.js"
+    },
+    "./instruction-rules": {
+      "types": "./dist/instruction-rules.d.ts",
+      "default": "./dist/instruction-rules.js"
+    },
+    "./our-tags": {
+      "types": "./dist/our-tags.d.ts",
+      "default": "./dist/our-tags.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "npm run build && node dist/migrate-cli.js"
+  },
+  "dependencies": {
+    "@paralleldrive/cuid2": "3.3.0",
+    "drizzle-orm": "0.45.2",
+    "postgres": "3.4.9"
+  },
+  "devDependencies": {
+    "drizzle-kit": "0.31.10"
+  },
+  "engines": {
+    "node": "^22.12.0"
+  }
+}

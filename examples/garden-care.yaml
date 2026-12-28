@@ -1,0 +1,72 @@
+# An invented business: a small garden-care company. Hebrew first.
+# Everyone here is made up; see scripts/example-cast.md.
+# The assistant's abilities are switched on and set under "modules".
+id: example-garden-care
+brandName: "Green Gate"
+displayName:
+  en: "Green Gate Garden Care"
+  he: "שער ירוק טיפוח גינות"
+# Given to a customer when a request could not be passed on to the owner.
+contact: "office@example.com"
+defaultLang: he
+# Customers are answered in these languages only.
+supportedLangs: [he, en, ru, ar]
+timezone: "Asia/Jerusalem"
+brandVoice: warm-direct-professional
+
+team:
+  - name: { he: "תמיר", en: "Tamir" }
+    phone: "972500000001" # digits only, with the country code, in quotes
+    email: "owner@example.com"
+    roles: [admin]
+    leadKey: "tamir"
+    leadLabel: "Tamir"
+  - name: { he: "נוגה", en: "Noga" }
+    phone: "972500000002"
+    roles: [worker]
+    leadKey: "noga"
+    leadLabel: "Noga"
+  - name: { he: "עדי", en: "Adi" } # no roles: signs in to the web app only
+    email: "dashboard@example.com"
+
+channel:
+  templateLang: "he"
+  # Names of the message templates approved in your WhatsApp account.
+  templates:
+    ownerUpdate: example_owner_update
+    alert: example_alert
+    meetingReminder: example_meeting_reminder
+
+# The kind of event people sign up for.
+event:
+  title: { en: "pruning day", he: "יום גיזום" }
+  description:
+    en: "A hands-on morning of pruning for private gardens."
+    he: "בוקר מעשי של גיזום לגינות פרטיות."
+  pageUrl: "https://example.com/events/"
+  # {{1}} is the name, {{2}} the date.
+  welcomeMessage: "היי {{1}}, נרשמת ליום הגיזום בתאריך {{2}}"
+  followUpMeeting:
+    name: { en: "garden check after pruning", he: "בדיקת גינה אחרי גיזום" }
+    durationMinutes: 20
+
+# The hour, in your time zone, of the two evening messages.
+eveningNotifications:
+  reminderHour: 18
+  summaryHour: 20
+
+ownerChannel:
+  displayName: { en: "Green Gate - Owner", he: "שער ירוק - בעלים" }
+workerChannel:
+  displayName: { en: "Green Gate - Team", he: "שער ירוק - צוות" }
+
+modules:
+  persona-identity:
+    name: { en: "Sasha", he: "סשה" }
+    selfGender: feminine
+    operator: { en: "Tamir", he: "תמיר" }
+    operatorGender: masculine
+    operatorRole: { en: "head gardener", he: "הגנן הראשי" }
+  persona-rules: {}
+  customer-memory: {}
+  session-close: {}

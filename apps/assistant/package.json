@@ -1,0 +1,42 @@
+{
+  "name": "@sasha/assistant",
+  "version": "0.0.1",
+  "license": "MIT",
+  "private": true,
+  "description": "The assistant: how her instructions are put together, what she may never do, what she remembers and how she talks to the AI model.",
+  "type": "module",
+  "engines": {
+    "node": "^22.12.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:conversations": "tsx tests/conversations/cli.ts",
+    "dev": "tsx watch --env-file=.env.local src/index.ts",
+    "check:settings": "tsx --env-file-if-exists=.env.local src/check-settings.ts",
+    "docs:instructions": "tsx scripts/instructions-page.ts",
+    "settings:replace": "tsx --env-file-if-exists=.env.local src/replace-settings.ts",
+    "start": "node dist/index.js",
+    "scaffold-module": "tsx scripts/scaffold-module.ts"
+  },
+  "dependencies": {
+    "@ai-sdk/provider": "3.0.19",
+    "@logtail/pino": "0.5.8",
+    "@paralleldrive/cuid2": "3.3.0",
+    "@sasha/business-config": "*",
+    "@sasha/db": "*",
+    "ai": "6.0.347",
+    "drizzle-orm": "0.45.2",
+    "pino": "9.6.0",
+    "postgres": "3.4.9",
+    "zod": "4.6.7",
+    "@fastify/helmet": "13.0.2",
+    "fastify": "5.12.10",
+    "@ai-sdk/anthropic": "3.0.148",
+    "@ai-sdk/openai": "3.0.149"
+  },
+  "devDependencies": {
+    "tsx": "4.19.2"
+  }
+}

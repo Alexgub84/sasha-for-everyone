@@ -1,0 +1,66 @@
+{
+  "name": "sasha-for-everyone",
+  "version": "0.0.1",
+  "description": "A WhatsApp assistant and CRM for a small business, in the open. In development.",
+  "license": "MIT",
+  "keywords": [
+    "whatsapp",
+    "whatsapp-cloud-api",
+    "whatsapp-bot",
+    "ai-assistant",
+    "small-business",
+    "hebrew",
+    "typescript"
+  ],
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Alexgub84/sasha-for-everyone.git"
+  },
+  "type": "module",
+  "engines": {
+    "node": "^22.12.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "prepare": "husky || true",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run build -w @sasha/business-config -w @sasha/db && npm run typecheck --workspaces --if-present && tsc -p tests/tsconfig.json",
+    "lint": "eslint . --max-warnings=0 && npm run check:private",
+    "test": "node --test scripts/check-private.test.mjs && npm run build && node tests/kit/with-database.mjs npm run test --workspaces --if-present",
+    "test:conversations": "npm run build -w @sasha/business-config -w @sasha/db && npm run test:conversations -w @sasha/assistant --",
+    "check:settings": "npm run build -w @sasha/business-config -w @sasha/db && npm run check:settings -w @sasha/assistant",
+    "docs:instructions": "npm run build -w @sasha/business-config -w @sasha/db && npm run docs:instructions -w @sasha/assistant",
+    "settings:replace": "npm run build -w @sasha/business-config -w @sasha/db && npm run settings:replace -w @sasha/assistant --",
+    "db:generate": "npm run db:generate -w @sasha/db",
+    "db:migrate": "npm run db:migrate -w @sasha/db",
+    "check:private": "node scripts/check-private.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test:e2e": "npm run build && vitest run -c tests/vitest.config.ts"
+  },
+  "lint-staged": {
+    "*.{ts,js,mjs,json,md,yaml,yml}": "prettier --write"
+  },
+  "devDependencies": {
+    "@ai-sdk/anthropic": "3.0.148",
+    "@ai-sdk/openai": "3.0.149",
+    "@mswjs/interceptors": "0.45.16",
+    "@types/node": "22.10.5",
+    "@typescript-eslint/eslint-plugin": "8.20.0",
+    "@typescript-eslint/parser": "8.20.0",
+    "ai": "6.0.347",
+    "embedded-postgres": "17.12.0-beta.19",
+    "eslint": "9.18.0",
+    "googleapis": "191.0.0",
+    "husky": "9.1.7",
+    "lint-staged": "15.4.1",
+    "postgres": "3.4.9",
+    "prettier": "3.4.2",
+    "typescript": "5.7.3",
+    "vitest": "2.1.9"
+  }
+}

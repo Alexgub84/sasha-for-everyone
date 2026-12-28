@@ -1,0 +1,1 @@
+ALTER TABLE "instruction_overrides" ALTER COLUMN "text" DROP NOT NULL;
