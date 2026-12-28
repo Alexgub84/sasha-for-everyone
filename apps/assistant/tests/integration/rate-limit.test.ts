@@ -100,6 +100,8 @@ it("over the limit the sender's session is left as it was", async () => {
   running = await startAssistant({ env: { RATE_LIMIT_PER_SENDER_MAX: "1" } });
   await running.say("hello");
   await received("Happy to help.");
+  // The turn saves the session once more after its answer has gone out.
+  await settled();
   await running.database.sql`update sessions set instance_id = 'gone'`;
   const before = await sessionRows();
   await running.say("again");
