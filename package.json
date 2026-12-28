@@ -19,7 +19,7 @@
   },
   "type": "module",
   "engines": {
-    "node": "^22.12.0"
+    "node": "^24.11.0"
   },
   "workspaces": [
     "packages/*",
@@ -30,7 +30,7 @@
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run build -w @sasha/business-config -w @sasha/db && npm run typecheck --workspaces --if-present && tsc -p tests/tsconfig.json",
     "lint": "eslint . --max-warnings=0 && npm run check:private && node scripts/check-unused.mjs",
-    "test": "node --test scripts/check-private.test.mjs scripts/check-fixes.test.mjs scripts/check-unused.test.mjs && npm run build && node tests/kit/with-database.mjs npm run test --workspaces --if-present",
+    "test": "node --test scripts/check-private.test.mjs scripts/check-fixes.test.mjs scripts/check-unused.test.mjs scripts/check-node-version.test.mjs && npm run build && node tests/kit/with-database.mjs npm run test --workspaces --if-present",
     "test:conversations": "npm run build -w @sasha/business-config -w @sasha/db && npm run test:conversations -w @sasha/assistant --",
     "check:settings": "npm run build -w @sasha/business-config -w @sasha/db && npm run check:settings -w @sasha/assistant",
     "docs:instructions": "npm run build -w @sasha/business-config -w @sasha/db && npm run docs:instructions -w @sasha/assistant",
@@ -49,7 +49,7 @@
     "@ai-sdk/anthropic": "3.0.148",
     "@ai-sdk/openai": "3.0.149",
     "@mswjs/interceptors": "0.45.16",
-    "@types/node": "22.10.5",
+    "@types/node": "24.11.2",
     "@typescript-eslint/eslint-plugin": "8.20.0",
     "@typescript-eslint/parser": "8.20.0",
     "ai": "6.0.347",

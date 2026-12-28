@@ -6,7 +6,7 @@
   "description": "The assistant: how her instructions are put together, what she may never do, what she remembers and how she talks to the AI model.",
   "type": "module",
   "engines": {
-    "node": "^22.12.0"
+    "node": "^24.11.0"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
