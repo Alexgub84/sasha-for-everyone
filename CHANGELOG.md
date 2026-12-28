@@ -109,6 +109,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- At the reply limit of a conversation the customer is told so and the owner gets
+  one notice, instead of the sentence for an outage. After an hour the next
+  message starts a new conversation.
 - A notice to the owner always goes by the `ownerUpdate` template, never as free
   text first, and a long one goes as several messages of at most 800 characters instead of being
   cut. Approve the template before updating, with under 200 characters of its own

@@ -34,6 +34,16 @@ export const FIXED_MESSAGES = {
     he: render(TEXTS.fallback, "he"),
     en: render(TEXTS.fallback, "en"),
   },
+  /** The conversation is at its reply limit and the owner was told. */
+  turnLimit: {
+    he: "השיחה הגיעה לבינתיים למגבלה שלה, ונשלחה על כך הודעה אל העסק. אפשר לכתוב שוב בעוד שעה.",
+    en: "This conversation has reached its limit for now, and I let the business owner know. Please write again in an hour.",
+  },
+  /** The same, when no notice went out. */
+  turnLimitNotTold: {
+    he: "השיחה הגיעה לבינתיים למגבלה שלה. ההודעה על כך לא עברה אל העסק. אפשר לכתוב שוב בעוד שעה.",
+    en: "This conversation has reached its limit for now. It was not passed on to the business. Please write again in an hour.",
+  },
   /** A picture, a file, a location and the like. */
   unreadable: {
     he: "ההודעה הגיעה, אבל אין אפשרות לפתוח כאן תמונות, קבצים או מיקום. אפשר לכתוב את זה במילים?",
@@ -167,4 +177,11 @@ export function stopNotice(lang: string, phone: string): string {
   return lang === "he"
     ? `המספר +${phone} ביקש להפסיק לקבל הודעות. לא יישלחו אליו הודעות ביוזמתנו.`
     : `The number +${phone} asked to stop. No message will be sent to it unasked.`;
+}
+
+/** Told to the team once, when a conversation reaches its reply limit. */
+export function turnLimitNotice(lang: string, phone: string): string {
+  return lang === "he"
+    ? `השיחה עם המספר +${phone} הגיעה למגבלת התשובות. למשך שעה לא יינתן שם מענה.`
+    : `The conversation with +${phone} reached its reply limit. It will not be answered for an hour.`;
 }
