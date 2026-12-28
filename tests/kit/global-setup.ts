@@ -1,6 +1,6 @@
 /** Once per run: start Postgres and make one migrated database to copy from. */
 import { randomBytes } from "node:crypto";
-import type { GlobalSetupContext } from "vitest/node";
+import type { TestProject } from "vitest/node";
 import {
   createDatabase,
   databaseUrl,
@@ -17,7 +17,7 @@ declare module "vitest" {
 
 export default async function setup({
   provide,
-}: GlobalSetupContext): Promise<() => Promise<void>> {
+}: TestProject): Promise<() => Promise<void>> {
   const server = await startDatabaseServer();
   const template = `kit_template_${randomBytes(4).toString("hex")}`;
   await createDatabase(server.url, template);

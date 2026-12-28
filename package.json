@@ -30,7 +30,7 @@
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run build -w @sasha/business-config -w @sasha/db && npm run typecheck --workspaces --if-present && tsc -p tests/tsconfig.json",
     "lint": "eslint . --max-warnings=0 && npm run check:private && node scripts/check-unused.mjs",
-    "test": "node --test scripts/check-private.test.mjs scripts/check-fixes.test.mjs scripts/check-unused.test.mjs scripts/check-node-version.test.mjs && npm run build && node tests/kit/with-database.mjs npm run test --workspaces --if-present",
+    "test": "node --test scripts/check-private.test.mjs scripts/check-fixes.test.mjs scripts/check-unused.test.mjs scripts/check-node-version.test.mjs scripts/check-versions.test.mjs && npm run build && node tests/kit/with-database.mjs npm run test --workspaces --if-present",
     "test:conversations": "npm run build -w @sasha/business-config -w @sasha/db && npm run test:conversations -w @sasha/assistant --",
     "check:settings": "npm run build -w @sasha/business-config -w @sasha/db && npm run check:settings -w @sasha/assistant",
     "docs:instructions": "npm run build -w @sasha/business-config -w @sasha/db && npm run docs:instructions -w @sasha/assistant",
@@ -61,6 +61,6 @@
     "postgres": "3.4.9",
     "prettier": "3.4.2",
     "typescript": "5.7.3",
-    "vitest": "2.1.9"
+    "vitest": "5.1.2"
   }
 }
