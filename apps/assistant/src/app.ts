@@ -535,6 +535,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       max: config.RATE_LIMIT_GLOBAL_MAX,
       windowMs: config.RATE_LIMIT_GLOBAL_WINDOW_MINUTES * minutes,
     }),
+    tooFast: createInMemoryRateLimiter({
+      max: 1,
+      windowMs: config.RATE_LIMIT_PER_SENDER_WINDOW_MINUTES * minutes,
+    }),
     debounceMs: config.INBOUND_DEBOUNCE_MS,
     recoveryMinutes: config.INBOUND_RECOVERY_MINUTES,
     keepDays: config.INBOUND_KEEP_DAYS,

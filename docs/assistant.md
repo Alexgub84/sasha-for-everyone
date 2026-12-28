@@ -6,7 +6,8 @@ This describes `apps/assistant` as it is today.
 
 Meta posts it to `/webhook/meta`. A wrong signature, another number's delivery
 or a message already seen is dropped. Messages of one chat are answered one at a
-time; those that arrive within two seconds of each other are answered together.
+time; those that arrive within two seconds of each other are answered together,
+except a message that only asks to stop or to start, which keeps its own turn.
 
 - A picture, video or file with words written under it: the words are answered,
   and the reply begins with a fixed sentence that the picture itself cannot be
@@ -152,6 +153,15 @@ the conversation, and for every model call the instructions, messages and reply.
 Set in the environment, see `apps/assistant/.env.example`: messages per sender
 and in all, turns per conversation, tokens a day, and a pause after repeated
 model failures.
+
+A message over the limit per sender or in all is not kept, and no model is
+called for it. The sender gets one fixed sentence asking to write again in a few
+minutes, at most once in a sender's window
+(`RATE_LIMIT_PER_SENDER_WINDOW_MINUTES`), in the business's only language, else
+Hebrew or English by the letters, else both. A whole message that says "stop"
+is taken over either limit; "start" is not. A wish to stop said in other words
+or in a voice note over the limit is lost. The sentence is sent also while the
+AI conversation is switched off or a conversation is paused at its turn limit.
 
 At the turn limit of a conversation the customer is told so and the owner gets
 one notice. For an hour further messages are kept and not answered ("stop" still

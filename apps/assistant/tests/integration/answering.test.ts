@@ -245,14 +245,15 @@ describe("asking to stop", () => {
 });
 
 describe("limits and switches", () => {
-  it("leaves a sender over the limit unanswered", async () => {
+  it("tells a sender over the limit to write again", async () => {
     running = await startAssistant({
       env: { RATE_LIMIT_PER_SENDER_MAX: "1" },
     });
     await running.say("שלום");
     await running.say("שוב");
-    await replies(1);
+    await replies(2);
     await quiet();
+    expect(sentTo(CUSTOMER)).toContain(FIXED_MESSAGES.tooFast.he);
     expect(outside.asked).toHaveLength(1);
   });
 

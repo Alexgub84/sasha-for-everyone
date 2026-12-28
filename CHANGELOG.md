@@ -109,6 +109,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A message over a rate limit is no longer met with silence: the sender is asked
+  once to write again, and "stop" is taken also over the limit and when sent
+  right after another message.
+
 - At the reply limit of a conversation the customer is told so and the owner gets
   one notice, instead of the sentence for an outage. After an hour the next
   message starts a new conversation.
