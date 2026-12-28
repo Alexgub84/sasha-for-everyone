@@ -6,8 +6,11 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
+import { z } from "zod";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FIXED_MESSAGES } from "../../src/messages.js";
+import { ALL_MODULES } from "../../src/modules/index.js";
+import type { BotModule, Shared } from "../../src/modules/types.js";
 import {
   CUSTOMER,
   startAssistant,
@@ -133,6 +136,146 @@ describe("every call to the model", () => {
     await say("And on Sunday?");
     expect(sentTo(CUSTOMER)[1]).toBe(FIXED_MESSAGES.busy.en);
     expect(requests).toBe(2);
+  });
+});
+
+// Only the answer of a turn feeds the pause, as before the calls were counted.
+describe("the pause after repeated model failures", () => {
+  /** The model refuses the next `times` answers. */
+  const failing = (times: number) =>
+    Array.from({ length: times }, () => ({ status: 400 }));
+  const pausingAfter = async (
+    threshold: number,
+    deps: Parameters<typeof startAssistant>[0] = {}
+  ): Promise<void> => {
+    running = await startAssistant({
+      ...deps,
+      env: { AI_CIRCUIT_BREAKER_THRESHOLD: String(threshold) },
+    });
+  };
+  const customer = (n: number) => `9725000001${String(n).padStart(2, "0")}`;
+
+  it("opens at the threshold though the language question is answered", async () => {
+    await pausingAfter(3);
+    outside.answers = failing(6);
+    for (let n = 0; n < 6; n += 1) await say(HELLO, customer(n));
+
+    expect(outside.asked).toHaveLength(3);
+    // Three language questions, three answers, and then nothing at all.
+    expect(requests).toBe(6);
+    expect(sentTo(customer(5))).toEqual([FIXED_MESSAGES.busy.en]);
+  });
+
+  it("stays open when a language question is answered during it", async () => {
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    let asking = false;
+    const provider = globalThis.fetch;
+    vi.stubGlobal("fetch", async (input: unknown, init?: RequestInit) => {
+      if (String(init?.body).includes("Detect the language")) {
+        asking = true;
+        await held;
+      }
+      return provider(input as string, init);
+    });
+    await pausingAfter(1);
+    outside.answers = failing(1);
+
+    await running.say(HELLO, OTHER);
+    await vi.waitFor(() => expect(asking).toBe(true), { timeout: 10_000 });
+    // While that question waits, another answer fails and opens the pause.
+    await running.say("כמה עולה גיזום?");
+    await vi.waitFor(() => expect(sentTo(CUSTOMER)).toHaveLength(1), {
+      timeout: 10_000,
+    });
+    release();
+    await vi.waitFor(() => expect(sentTo(OTHER)).toHaveLength(1), {
+      timeout: 10_000,
+    });
+
+    expect(sentTo(OTHER)).toEqual([FIXED_MESSAGES.busy.en]);
+    expect(outside.asked).toHaveLength(1);
+    expect(await rows()).toHaveLength(1);
+  });
+
+  it("is reset, as before, by a turn whose failed answer heard a stop", async () => {
+    await pausingAfter(2);
+    outside.answers = [
+      ...failing(1),
+      { tool: "record_stop_request" },
+      ...failing(1),
+    ];
+    await say("כמה עולה גיזום?", customer(1));
+    await say("בבקשה בלי עוד הודעות מכם", customer(2));
+    expect(sentTo(customer(2))).toEqual([FIXED_MESSAGES.stopped.he]);
+    // The turn is kept in the record, with no tokens.
+    const made = await rows();
+    expect(made.map((r) => [r["response_text"], r["tokens"]])).toEqual([
+      [FIXED_MESSAGES.stopped.he, 0],
+    ]);
+
+    await say("כמה עולה גיזום?", customer(3));
+    expect(sentTo(customer(3))).toEqual(["Happy to help."]);
+  });
+
+  /** A module that sends nothing itself and keeps what it was given. */
+  let shared!: Shared;
+  const reminders: BotModule = {
+    id: "reminders",
+    version: "1",
+    dataSchema: z.unknown(),
+    promptOrder: 900,
+    channels: [],
+    toolNames: {},
+    systemPromptFragment: () => null,
+    start: (given) => {
+      shared = given;
+      return {};
+    },
+  };
+  const withModule = { deps: { modules: [...ALL_MODULES, reminders] } };
+  /** A module asks the model, in the only conversation there is. */
+  const moduleAsks = async (): Promise<void> => {
+    const [session] = await running.database
+      .sql`select key, conversation_id, chat_id from sessions limit 1`;
+    await shared.aiClient.chat({
+      messages: [{ role: "user", content: "Remind them." }],
+      systemPrompt: "You write reminders.",
+      call: {
+        sessionKey: session!["key"],
+        conversationId: session!["conversation_id"],
+        chatId: session!["chat_id"],
+      },
+    });
+  };
+
+  it("records a module's call and counts it against the day's budget", async () => {
+    running = await startAssistant({
+      ...withModule,
+      env: { AI_DAILY_TOKEN_BUDGET: String(2 * PER_CALL) },
+    });
+    await say("כמה עולה גיזום?");
+    await moduleAsks();
+    expect((await rows()).map((r) => r["tokens"])).toEqual([
+      PER_CALL,
+      PER_CALL,
+    ]);
+
+    await say("ומחר?");
+    expect(sentTo(CUSTOMER)[1]).toBe(FIXED_MESSAGES.busy.he);
+    expect(requests).toBe(2);
+  });
+
+  it("does not reset the count of failures for a module's call", async () => {
+    await pausingAfter(2, withModule);
+    outside.answers = [...failing(1), { text: "Reminder." }, ...failing(1)];
+    await say("כמה עולה גיזום?", customer(1));
+    await moduleAsks();
+    await say("כמה עולה גיזום?", customer(2));
+
+    await say("כמה עולה גיזום?", customer(3));
+    expect(sentTo(customer(3))).toEqual([FIXED_MESSAGES.busy.he]);
+    expect(requests).toBe(3);
   });
 });
 

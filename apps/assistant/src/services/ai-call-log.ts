@@ -38,8 +38,9 @@ export interface ICountedAiClient {
 }
 
 /**
- * Counts and records every answer of `ai`. A call that fails has no usage to
- * count. A row that cannot be written is logged and the answer is kept.
+ * Counts and records every answer of `ai`. It never touches the pause after
+ * failures: the handler says how the answer of a turn went. A call that fails
+ * has no usage to count. A row that cannot be written is logged and the answer is kept.
  */
 export function countedAiClient({
   ai,
@@ -56,7 +57,7 @@ export function countedAiClient({
     const started = Date.now();
     const response = await ai.chat(args);
     const usage = response.usage;
-    budgetGuard.recordSuccess(
+    budgetGuard.recordTokens(
       (usage?.promptTokens ?? 0) + (usage?.completionTokens ?? 0)
     );
     try {

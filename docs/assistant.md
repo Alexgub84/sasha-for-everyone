@@ -160,6 +160,9 @@ reply with forbidden words. With the budget spent, or during a pause after
 failures, the language is not asked and the letters decide. Voice transcription
 is billed by the minute and is not counted; neither is a call that failed.
 
+The pause after repeated model failures is fed only by the answer of a turn. The
+language question, the rewrite and a module's call never reset it or end it.
+
 A message over the limit per sender or in all is not kept, and no model is
 called for it. The sender gets one fixed sentence asking to write again in a few
 minutes, at most once in a sender's window

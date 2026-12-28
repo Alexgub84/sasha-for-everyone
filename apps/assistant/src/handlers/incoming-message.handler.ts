@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { SupportedLang, TeamDirectory } from "@sasha/business-config";
 import type { DbClient } from "@sasha/db/client";
 import {
@@ -47,7 +48,10 @@ import { isOn, type Started } from "../modules/index.js";
 import { createSessionCloser } from "../modules/session-close/index.js";
 import { resolveInstance } from "../routing/instance-router.js";
 import type { AiResponse } from "../services/ai/types.js";
-import type { ICountedAiClient } from "../services/ai-call-log.js";
+import {
+  recordAiCall,
+  type ICountedAiClient,
+} from "../services/ai-call-log.js";
 import type { IBudgetGuard } from "../services/budget/types.js";
 import { chatIdToPhone, phoneToChatId } from "../services/channel/chat-id.js";
 import type { IChannelClient } from "../services/channel/types.js";
@@ -843,7 +847,10 @@ async function answer(msg: IncomingMessage, deps: HandlerDeps): Promise<void> {
     return;
   }
 
+  const started = Date.now();
   let response: AiResponse;
+  /** The model failed, but not before it heard a wish or a request. */
+  let unanswered = false;
   try {
     response = await aiClient.chat({
       messages,
@@ -861,7 +868,11 @@ async function answer(msg: IncomingMessage, deps: HandlerDeps): Promise<void> {
       return;
     }
     response = { text: "", toolCalls: [], usage: null };
+    unanswered = true;
   }
+  // Only this answer feeds the pause after failures. Its tokens are counted
+  // already. A turn that heard a wish or a request ends the pause as well.
+  budgetGuard.recordSuccess(0);
 
   const closing = response.toolCalls.some(
     (c) => c.toolName === "end_conversation"
@@ -976,6 +987,24 @@ async function answer(msg: IncomingMessage, deps: HandlerDeps): Promise<void> {
     lifecycleEmitter.emit({ type: "assistant.message", ...who, text: reply });
   }
   await safe("touch", log, () => sessionStore.touchSession(session.key));
+  // No answer came back to be recorded: the turn itself is, with no tokens.
+  if (unanswered) {
+    await safe("ai call record", log, () =>
+      recordAiCall(deps.db, {
+        ...call,
+        requestId: randomUUID(),
+        model: "unknown",
+        systemPrompt,
+        messages,
+        responseText: reply,
+        toolCalls: [],
+        promptTokens: 0,
+        completionTokens: 0,
+        latencyMs: Date.now() - started,
+        createdAt: new Date(),
+      })
+    );
+  }
   for (const { module, runtime } of modulesNow) {
     await safe("module settle", log, async () =>
       runtime.settle?.(turn, response, services[module.id] ?? {})
