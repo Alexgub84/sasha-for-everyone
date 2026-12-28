@@ -17,5 +17,8 @@ export const SUPPORTED_LANGS = [
 
 export type SupportedLang = (typeof SUPPORTED_LANGS)[number];
 
-/** A shorter list: the fixed messages must exist in the default language. */
+/**
+ * A shorter list: the languages the settings take as the default one. The fixed
+ * messages exist in every language of `SUPPORTED_LANGS`.
+ */
 export const DEFAULT_LANGS = ["en", "he", "ar", "zh", "am", "ti"] as const;

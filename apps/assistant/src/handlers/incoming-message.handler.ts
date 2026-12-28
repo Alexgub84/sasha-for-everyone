@@ -164,7 +164,8 @@ export async function handleIncomingMessage(
       msg.chatId,
       fallbackReply(
         deps.edits,
-        soleLang(deps.instances["main"]!.business) ?? guessLang(msg.text)
+        soleLang(deps.instances["main"]!.business) ?? guessLang(msg.text),
+        deps.instances["main"]!.business
       )
     );
   }
@@ -215,7 +216,7 @@ async function handleOptOut(
       deps,
       session,
       msg.text,
-      inLanguage(FIXED_MESSAGES.resumed, lang)
+      inLanguage(FIXED_MESSAGES.resumed, lang, business)
     );
     return true;
   }
@@ -234,7 +235,11 @@ async function saveStop(
   const phone = normalizePhone(msg.from);
   await addSuppression(deps.db, phone, "asked in chat");
   await noticeOfStop(msg, deps);
-  return inLanguage(FIXED_MESSAGES.stopped, lang);
+  return inLanguage(
+    FIXED_MESSAGES.stopped,
+    lang,
+    deps.instances["main"]!.business
+  );
 }
 
 /**
@@ -322,11 +327,11 @@ async function atTurnLimit(
     }
   }
   if (!first) return null;
-  if (told) return inLanguage(FIXED_MESSAGES.turnLimit, lang);
+  if (told) return inLanguage(FIXED_MESSAGES.turnLimit, lang, business);
   const { contact } = business;
   return [
-    inLanguage(FIXED_MESSAGES.turnLimitNotTold, lang),
-    contact ? reachDirectly(lang, contact) : null,
+    inLanguage(FIXED_MESSAGES.turnLimitNotTold, lang, business),
+    contact ? reachDirectly(lang, contact, business) : null,
   ]
     .filter(Boolean)
     .join(" ");
@@ -435,7 +440,11 @@ async function saveStopFromModel(
     return await saveStop(msg, deps, lang);
   } catch (err) {
     deps.log.error({ error: safeError(err) }, "stop request not saved");
-    return inLanguage(FIXED_MESSAGES.stopNotSaved, lang);
+    return inLanguage(
+      FIXED_MESSAGES.stopNotSaved,
+      lang,
+      deps.instances["main"]!.business
+    );
   }
 }
 
@@ -838,7 +847,7 @@ async function answer(msg: IncomingMessage, deps: HandlerDeps): Promise<void> {
       .join("\n")
   );
 
-  const busy = fallbackReply(deps.edits, lang);
+  const busy = fallbackReply(deps.edits, lang, business);
   const sendBusy = async (): Promise<void> => {
     await send(deps, msg.chatId, busy);
     lifecycleEmitter.emit({ type: "assistant.message", ...who, text: busy });
@@ -901,7 +910,7 @@ async function answer(msg: IncomingMessage, deps: HandlerDeps): Promise<void> {
     const first = screen(response.text);
     const withUnseen = (text: string): string =>
       text && msg.unseenAttachment
-        ? `${inLanguage(FIXED_MESSAGES.unseen, lang)}\n\n${text}`
+        ? `${inLanguage(FIXED_MESSAGES.unseen, lang, business)}\n\n${text}`
         : text;
     // No words of hers to send: the sentence goes as written, never rewritten.
     if (first.leak || (!response.text && !silent)) return withUnseen(busy);
@@ -943,7 +952,7 @@ async function answer(msg: IncomingMessage, deps: HandlerDeps): Promise<void> {
     if (!held && !failed.length) {
       return (
         (!stop.asked() && (await modelReply())) ||
-        inLanguage(FIXED_MESSAGES.passedOn, lang)
+        inLanguage(FIXED_MESSAGES.passedOn, lang, business)
       );
     }
     const { contact } = business;
@@ -951,14 +960,14 @@ async function answer(msg: IncomingMessage, deps: HandlerDeps): Promise<void> {
       ? []
       : [
           sent || held
-            ? notPassedOnThis(lang, screen(failed.join("; ")).text)
-            : inLanguage(FIXED_MESSAGES.notPassedOn, lang),
+            ? notPassedOnThis(lang, screen(failed.join("; ")).text, business)
+            : inLanguage(FIXED_MESSAGES.notPassedOn, lang, business),
         ];
     return [
-      sent ? inLanguage(FIXED_MESSAGES.passedOn, lang) : null,
-      held ? inLanguage(FIXED_MESSAGES.noted, lang) : null,
+      sent ? inLanguage(FIXED_MESSAGES.passedOn, lang, business) : null,
+      held ? inLanguage(FIXED_MESSAGES.noted, lang, business) : null,
       ...lost,
-      contact ? reachDirectly(lang, contact) : null,
+      contact ? reachDirectly(lang, contact, business) : null,
     ]
       .filter(Boolean)
       .join(" ");

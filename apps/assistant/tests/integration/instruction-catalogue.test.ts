@@ -604,7 +604,7 @@ describe("the code holds no words for the model", () => {
     [/\.test\.ts$/, "tests"],
     [/(^|\/)texts\.ts$/, "the entries of the catalogue"],
     [/\/(scenarios|phrases)\.ts$/, "conversations to test her with"],
-    [/^messages\.ts$/, "replies sent to people as they are"],
+    [/^(messages|translations)\.ts$/, "replies sent to people as they are"],
     [/^(config|check-start)\.ts$/, "tells the installer what is wrong"],
     [/^modules\/index\.ts$/, "tells the installer what is wrong"],
     [/^services\/settings-store\.ts$/, "tells the installer what happened"],

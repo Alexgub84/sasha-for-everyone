@@ -37,6 +37,8 @@ afterEach(async () => {
 });
 
 const OURS = FIXED_MESSAGES.busy.en;
+/** A business that lists no languages: every one is its own. */
+const EVERY = { defaultLang: "en" };
 const MINE = "We are away for a moment, please call us.";
 const MINE_HE = "אנחנו לא זמינים כרגע, אפשר להתקשר.";
 const BOTH = `${MINE_HE}\n\n${MINE}`;
@@ -513,15 +515,15 @@ describe("the reply when she cannot answer", () => {
   });
 
   it("is ours when the database never gave one", () => {
-    expect(fallbackReply(undefined, "en")).toBe(OURS);
+    expect(fallbackReply(undefined, "en", null)).toBe(OURS);
   });
 
   it("is ours in another language, and each in both", () => {
     const edits = new Map([["fallback-reply:en", MINE]]);
-    expect(fallbackReply(edits, "en")).toBe(MINE);
-    expect(fallbackReply(edits, "he")).toBe(FIXED_MESSAGES.busy.he);
-    expect(fallbackReply(edits, "ru")).toBe(OURS);
-    expect(fallbackReply(edits, null)).toBe(
+    expect(fallbackReply(edits, "en", EVERY)).toBe(MINE);
+    expect(fallbackReply(edits, "he", EVERY)).toBe(FIXED_MESSAGES.busy.he);
+    expect(fallbackReply(edits, "ru", EVERY)).toBe(FIXED_MESSAGES.busy.ru);
+    expect(fallbackReply(edits, null, EVERY)).toBe(
       `${FIXED_MESSAGES.busy.he}\n\n${MINE}`
     );
   });
