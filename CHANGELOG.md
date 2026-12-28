@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- With `customer-memory` off, a name or e-mail saved for a customer is no longer
+  read, so it no longer stops the assistant from saying who she is. The
+  documents now say that nothing in the program saves them yet (#13).
 - The question which language a message is in, and the rewrite of a reply with
   forbidden words, now count toward the daily token budget and have their own
   rows in `ai_calls`. With the budget spent, the language is no longer asked

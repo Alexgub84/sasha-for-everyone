@@ -14,7 +14,7 @@ The application writes times in UTC.
 | `sessions`                     | One person's chat with the assistant.                       |
 | `session_messages`             | One message of a chat; whether the model wrote a reply.     |
 | `ai_calls`                     | One request to the AI model, with its answer and tokens.    |
-| `clients`                      | What is remembered about a customer between chats.          |
+| `clients`                      | A customer's name and e-mail. Nothing writes it yet.        |
 | `leads`                        | One possible sale.                                          |
 | `conversations`                | One note in a lead's history.                               |
 | `lead_events`                  | Who changed which detail of a lead, and when.               |

@@ -62,7 +62,8 @@ languages, a voice note that could not be heard, "please write again", and what
 she says when a request could not be passed on.
 
 She is not asked to introduce herself once a model-written reply was accepted by
-WhatsApp in any conversation of the number, or when a name or email is saved. A
+WhatsApp in any conversation of the number, or while `customer-memory` is on and
+a name or email is saved. A
 feature that adds to the returning-customer block has the same effect, and team
 members are not asked at all.
 
@@ -416,6 +417,11 @@ off again with `enabled: false` in its block. These are always on:
   message starts a new conversation.
 
 The others are `persona-identity`, `persona-rules` and `customer-memory`.
+
+Nothing in the program saves a customer's name or e-mail yet, and the WhatsApp
+profile name is not saved as one. The returning-customer block therefore appears
+only for a row of `clients` that somebody put there by hand, and only while
+`customer-memory` is on. While it is off, the table is not read for an answer.
 
 The Hebrew follows `selfGender` of `persona-identity`. When it is `neutral` or
 left out, the feminine is used.
