@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- `npm run person:erase -w @sasha/assistant -- <phone>`: erases one person from
+  the database, except the list of numbers not to contact. Without `--confirm`
+  it only counts the rows.
 - `docs/fixes`: one page for each fault that was fixed. `npm test` fails when a
   page is incomplete or the test it names is gone or switched off.
 - `docs/instructions.md`: everything the model is told, on one page a person can

@@ -48,9 +48,39 @@ The application writes times in UTC.
 
 The row in `meta_lead_inbox` stays. It is not linked to the lead by the
 database, so it keeps the old lead id and the answers the person typed into the
-ad form. To erase a person, the application has to delete that row too. Chats,
-`clients`, sign-ups and blocked numbers are kept by phone number and stay as
-well.
+ad form. Chats, `clients`, sign-ups and blocked numbers are kept by phone number
+and stay as well. To erase a person altogether, use the command below.
+
+## To erase a person
+
+In the repository, with the settings of `.env.local`:
+
+```bash
+npm run build -w @sasha/business-config -w @sasha/db
+npm run person:erase -w @sasha/assistant -- 972500000021
+```
+
+On a built copy: `node apps/assistant/dist/erase-person.js 972500000021`.
+
+That only counts: it says how many rows of each table would go. Add `--confirm`
+to erase them, all in one transaction. `050-000-0021` is read as the Israeli
+number `972500000021`; write any other country's number with its code.
+
+It erases the chats with their messages and AI calls, the remembered details,
+leads with that number (the last nine digits, as lead lookups compare them) with
+their history, the rows of Meta ad forms, sign-ups, requests to the owner, tasks
+the number created or owns, received messages not yet answered and the marks of
+sent notices. A lead that stays but had this number before loses that one detail
+of its record of changes.
+
+It keeps `contact_suppressions`, so that a person who asked not to be written to
+still is not. The number of a team member in the settings in force is refused.
+
+It does not look for the person inside free text of others (a task, a note on
+another lead, the team's own chats with the assistant), and it does not reach
+ids of answered messages, older saved versions of the settings, backups, logs or
+other services. A customer who writes "delete my number" is only no longer
+written to: nothing is erased.
 
 ## Phone numbers
 

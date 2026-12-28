@@ -69,6 +69,10 @@
     "./our-tags": {
       "types": "./dist/our-tags.d.ts",
       "default": "./dist/our-tags.js"
+    },
+    "./erase-person": {
+      "types": "./dist/erase-person.d.ts",
+      "default": "./dist/erase-person.js"
     }
   },
   "scripts": {
