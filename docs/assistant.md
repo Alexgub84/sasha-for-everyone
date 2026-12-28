@@ -44,6 +44,20 @@ business does not list gets a question that names only the business's own
 (or the settings' `unsupportedLangMessage`). If the model cannot be asked, the
 letters decide, else the default language, and nothing is asked.
 
+## The language of the fixed sentences
+
+The sentences sent without the model, the notices to the owner included, exist in
+all ten languages of `supportedLangs`. **Only Hebrew and English were checked by
+a person who speaks them; the other eight were written by a model and not checked
+by a native speaker**, Tigrinya and Amharic being the least reliable. When the
+conversation's language is not known they are sent in Hebrew and English. When it
+must be guessed from the letters, any Latin text counts as English and any
+Ethiopic text as Amharic, also for a business that does not list that language.
+A business's own `fallback-reply` and `voicePleaseTypeMessage` are used for
+Hebrew and English; the other eight get ours. `unsupportedLangMessage` is one
+text and is sent as written. An owner notice follows `defaultLang`, and the
+assistant does not start yet with a `defaultLang` other than `he` or `en`.
+
 ## The first reply to a new customer
 
 The code decides when, not the model. Until a reply that the model wrote has
@@ -168,7 +182,7 @@ A message over the limit per sender or in all is not kept, and no model is
 called for it. The sender gets one fixed sentence asking to write again in a few
 minutes, at most once in a sender's window
 (`RATE_LIMIT_PER_SENDER_WINDOW_MINUTES`), in the business's only language, else
-Hebrew or English by the letters, else both. A customer's whole message that
+the language of the letters, else Hebrew and English. A customer's whole message that
 says "stop" is taken over either limit; "start" is not, and neither is a team
 member's "stop", which is held like any other message of theirs. A wish to stop said in other words
 or in a voice note over the limit is lost. No sentence is sent where the

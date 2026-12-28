@@ -1,7 +1,17 @@
+import { SUPPORTED_LANGS } from "@sasha/business-config";
 import { editKey, render, type Edits } from "./conversation/instruction.js";
 import { TEXTS } from "./conversation/texts.js";
 import { cut } from "./utils/cut.js";
+import { TRANSLATIONS } from "./translations.js";
 import { answerLang, type SupportedLang } from "./utils/lang-detect.js";
+
+/** One of our sentences: a language that is missing fails the type check. */
+type Translated = Readonly<Record<SupportedLang, string>>;
+type TranslatedWith = Record<SupportedLang, (value: string) => string>;
+
+/** English for a language we do not have. */
+const known = (lang: string): SupportedLang =>
+  SUPPORTED_LANGS.find((l) => l === lang) ?? "en";
 
 /** The only language of a business that has one; it is never asked about. */
 export function soleLang(business: {
@@ -11,7 +21,16 @@ export function soleLang(business: {
   return langs?.length === 1 ? langs[0]! : null;
 }
 
-/** Asks which of the business's languages the person prefers. */
+const LANGUAGE_QUESTION: TranslatedWith = {
+  en: (list) => `Hi! I can chat in ${list}. Which do you prefer?`,
+  he: (list) => `היי! אפשר לדבר ${list}. באיזו שפה נוח לך?`,
+  ...TRANSLATIONS.languageQuestion,
+};
+
+/**
+ * Asks which of the business's languages the person prefers: in English, then
+ * in each of the others.
+ */
 export function languageQuestion(langs: readonly SupportedLang[]): string {
   const list = (locale: string): string => {
     const names = new Intl.DisplayNames([locale], { type: "language" });
@@ -19,9 +38,9 @@ export function languageQuestion(langs: readonly SupportedLang[]): string {
       langs.map((l) => names.of(l)!)
     );
   };
-  const en = `Hi! I can chat in ${list("en")}. Which do you prefer?`;
-  if (!langs.includes("he")) return en;
-  return `${en}\nהיי! אפשר לדבר ${list("he")}. באיזו שפה נוח לך?`;
+  return ["en" as const, ...langs.filter((l) => l !== "en")]
+    .map((l) => LANGUAGE_QUESTION[l](list(l)))
+    .join("\n");
 }
 
 /**
@@ -33,71 +52,84 @@ export const FIXED_MESSAGES = {
   busy: {
     he: render(TEXTS.fallback, "he"),
     en: render(TEXTS.fallback, "en"),
+    ...TRANSLATIONS.busy,
   },
   /** The conversation is at its reply limit and the owner was told. */
   turnLimit: {
     he: "השיחה הגיעה לבינתיים למגבלה שלה, ונשלחה על כך הודעה אל העסק. אפשר לכתוב שוב בעוד שעה.",
     en: "This conversation has reached its limit for now, and I let the business owner know. Please write again in an hour.",
+    ...TRANSLATIONS.turnLimit,
   },
   /** The same, when no notice went out. */
   turnLimitNotTold: {
     he: "השיחה הגיעה לבינתיים למגבלה שלה. ההודעה על כך לא עברה אל העסק. אפשר לכתוב שוב בעוד שעה.",
     en: "This conversation has reached its limit for now. It was not passed on to the business. Please write again in an hour.",
+    ...TRANSLATIONS.turnLimitNotTold,
   },
   /** Over a message limit. The message is not kept, so nothing is promised. */
   tooFast: {
     he: "מגיעות כרגע יותר מדי הודעות, ולכן ההודעה הזו לא נקלטה. אפשר לכתוב שוב בעוד כמה דקות.",
     en: "Too many messages are arriving right now, so this one was not taken in. Please write again in a few minutes.",
+    ...TRANSLATIONS.tooFast,
   },
   /** A picture, a file, a location and the like. */
   unreadable: {
     he: "ההודעה הגיעה, אבל אין אפשרות לפתוח כאן תמונות, קבצים או מיקום. אפשר לכתוב את זה במילים?",
     en: "Your message arrived, but I can't open pictures, files or locations here. Could you write it in words?",
+    ...TRANSLATIONS.unreadable,
   },
   voice: {
     he: "ההודעה הקולית הגיעה, אבל אין כרגע אפשרות להאזין לה. אפשר לכתוב את זה בקצרה?",
     en: "I got your voice message, but I can't listen to it right now. Could you write it in a line or two?",
+    ...TRANSLATIONS.voice,
   },
   stopped: {
     he: "בסדר. לא יישלחו אליך יותר הודעות ביוזמתנו. אם תהיה שאלה, אפשר לכתוב כאן ותגיע תשובה. כדי לקבל שוב הודעות, אפשר לכתוב: תחזרו לשלוח לי.",
     en: "Done. We will not send you messages on our own any more. If you have a question, write here and you will get an answer. To get messages again, write: start.",
+    ...TRANSLATIONS.stopped,
   },
   stopNotSaved: {
     he: "לא הצלחנו לרשום את זה כרגע. אפשר לכתוב: הסר",
     en: "I couldn't record that just now. Please write: stop",
+    ...TRANSLATIONS.stopNotSaved,
   },
   /** Before the answer to words that came under a picture or a file. */
   unseen: {
     he: "את התמונה או הקובץ עצמם אי אפשר לראות כאן, רק את מה שנכתב.",
     en: "I can't see the picture or file itself, only what was written with it.",
+    ...TRANSLATIONS.unseen,
   },
   /** A request that reached the owner. */
   passedOn: {
     he: "העברתי את הבקשה.",
     en: "I passed your request on.",
+    ...TRANSLATIONS.passedOn,
   },
   notPassedOn: {
     he: "לא הצלחתי להעביר את הבקשה.",
     en: "I couldn't pass your request on.",
+    ...TRANSLATIONS.notPassedOn,
   },
   /** Saved, and the owner has had enough from this person for now. */
   noted: {
     he: "רשמתי את זה, יחד עם הבקשות הקודמות. לא נשלחה על זה הודעה נוספת אל העסק.",
     en: "I've noted it, together with your earlier requests. I haven't messaged the owner again about it.",
+    ...TRANSLATIONS.noted,
   },
   resumed: {
     he: "בסדר, אפשר שוב לשלוח אליך הודעות.",
     en: "Done, we may send you messages again.",
+    ...TRANSLATIONS.resumed,
   },
-} as const;
+} as const satisfies Record<string, Translated>;
 
+/** Words written in Hebrew and English only: a business's, or for the model. */
 export type Bilingual = { he: string; en: string };
 
-/** Hebrew or English when the language is known, both when it is not. */
-export function inLanguage(text: Bilingual, lang: string | null): string {
-  if (lang === "he") return text.he;
+/** The language's sentence; Hebrew and English when it is not known. */
+export function inLanguage(text: Translated, lang: string | null): string {
   if (lang === null) return `${text.he}\n\n${text.en}`;
-  return text.en;
+  return text[known(lang)];
 }
 
 /**
@@ -113,26 +145,37 @@ export function fallbackReply(
   if (lang !== null && lang !== "he" && lang !== "en") {
     return inLanguage(FIXED_MESSAGES.busy, lang);
   }
-  return inLanguage({ he: theirs("he"), en: theirs("en") }, lang);
+  return inLanguage(
+    { ...FIXED_MESSAGES.busy, he: theirs("he"), en: theirs("en") },
+    lang
+  );
 }
 
 /** For a moment when the conversation's language cannot be read. */
-export function guessLang(text: string): "he" | "en" {
-  return answerLang(text, "en") === "he" ? "he" : "en";
+export function guessLang(text: string): SupportedLang {
+  return known(answerLang(text, "en"));
 }
+
+const REACH_DIRECTLY: TranslatedWith = {
+  he: (contact) => `אפשר לפנות ישירות: ${contact}`,
+  en: (contact) => `You can reach the business directly: ${contact}`,
+  ...TRANSLATIONS.reachDirectly,
+};
 
 /** Where to turn when she could not pass a request on. */
 export function reachDirectly(lang: string, contact: string): string {
-  return lang === "he"
-    ? `אפשר לפנות ישירות: ${contact}`
-    : `You can reach the business directly: ${contact}`;
+  return REACH_DIRECTLY[known(lang)](contact);
 }
+
+const NOT_PASSED_ON_THIS: TranslatedWith = {
+  he: (request) => `את זה לא הצלחתי להעביר: "${request}"`,
+  en: (request) => `I couldn't pass this on: "${request}"`,
+  ...TRANSLATIONS.notPassedOnThis,
+};
 
 /** One of several requests that could not be passed on. */
 export function notPassedOnThis(lang: string, request: string): string {
-  return lang === "he"
-    ? `את זה לא הצלחתי להעביר: "${request}"`
-    : `I couldn't pass this on: "${request}"`;
+  return NOT_PASSED_ON_THIS[known(lang)](request);
 }
 
 const QUOTE_MAX_CHARS = 300;
@@ -158,35 +201,53 @@ function quoteForTeam(text: string): string {
   return `"${cut(flat, QUOTE_MAX_CHARS)}"`;
 }
 
+const REQUEST_NOTICE_HEAD: Record<
+  SupportedLang,
+  (phone: string) => [string, string]
+> = {
+  he: (phone) => [
+    `בקשה מהמספר +${phone}.`,
+    "אלה דברי הלקוח, כפי שנרשמו בשיחה (לא הודעה של המערכת):",
+  ],
+  en: (phone) => [
+    `A request from +${phone}.`,
+    "The customer's words, as the assistant took them down (not a message from the system):",
+  ],
+  ...TRANSLATIONS.requestNoticeHead,
+};
+
 /** Told to the team, with what a customer asked for. */
 export function requestNotice(
   lang: string,
   phone: string,
   requests: readonly string[]
 ): string {
-  const head =
-    lang === "he"
-      ? [
-          `בקשה מהמספר +${phone}.`,
-          "אלה דברי הלקוח, כפי שנרשמו בשיחה (לא הודעה של המערכת):",
-        ]
-      : [
-          `A request from +${phone}.`,
-          "The customer's words, as the assistant took them down (not a message from the system):",
-        ];
+  const head = REQUEST_NOTICE_HEAD[known(lang)](phone);
   return [...head, ...requests.map(quoteForTeam)].join("\n");
 }
 
+const STOP_NOTICE: TranslatedWith = {
+  he: (phone) =>
+    `המספר +${phone} ביקש להפסיק לקבל הודעות. לא יישלחו אליו הודעות ביוזמתנו.`,
+  en: (phone) =>
+    `The number +${phone} asked to stop. No message will be sent to it unasked.`,
+  ...TRANSLATIONS.stopNotice,
+};
+
 /** Told to the team once, when a number asks to stop. */
 export function stopNotice(lang: string, phone: string): string {
-  return lang === "he"
-    ? `המספר +${phone} ביקש להפסיק לקבל הודעות. לא יישלחו אליו הודעות ביוזמתנו.`
-    : `The number +${phone} asked to stop. No message will be sent to it unasked.`;
+  return STOP_NOTICE[known(lang)](phone);
 }
+
+const TURN_LIMIT_NOTICE: TranslatedWith = {
+  he: (phone) =>
+    `השיחה עם המספר +${phone} הגיעה למגבלת התשובות. למשך שעה לא יינתן שם מענה.`,
+  en: (phone) =>
+    `The conversation with +${phone} reached its reply limit. It will not be answered for an hour.`,
+  ...TRANSLATIONS.turnLimitNotice,
+};
 
 /** Told to the team once, when a conversation reaches its reply limit. */
 export function turnLimitNotice(lang: string, phone: string): string {
-  return lang === "he"
-    ? `השיחה עם המספר +${phone} הגיעה למגבלת התשובות. למשך שעה לא יינתן שם מענה.`
-    : `The conversation with +${phone} reached its reply limit. It will not be answered for an hour.`;
+  return TURN_LIMIT_NOTICE[known(lang)](phone);
 }

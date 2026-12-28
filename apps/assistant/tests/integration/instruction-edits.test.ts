@@ -520,7 +520,7 @@ describe("the reply when she cannot answer", () => {
     const edits = new Map([["fallback-reply:en", MINE]]);
     expect(fallbackReply(edits, "en")).toBe(MINE);
     expect(fallbackReply(edits, "he")).toBe(FIXED_MESSAGES.busy.he);
-    expect(fallbackReply(edits, "ru")).toBe(OURS);
+    expect(fallbackReply(edits, "ru")).toBe(FIXED_MESSAGES.busy.ru);
     expect(fallbackReply(edits, null)).toBe(
       `${FIXED_MESSAGES.busy.he}\n\n${MINE}`
     );

@@ -74,7 +74,11 @@ export async function handleIncomingAudio(
       deps,
       session,
       UNHEARD_VOICE,
-      inLanguage(own ?? FIXED_MESSAGES.voice, sole ?? session.detectedLang)
+      // The business's words are Hebrew and English; ours serve the rest.
+      inLanguage(
+        { ...FIXED_MESSAGES.voice, ...own },
+        sole ?? session.detectedLang
+      )
     );
   } catch (err) {
     deps.log.error({ error: safeError(err) }, "voice note not handled");
