@@ -11,11 +11,14 @@ import { latestSettingsVersion } from "@sasha/db/business-settings";
 import { createDbClient, type DbClient } from "@sasha/db/client";
 import { erasePerson } from "@sasha/db/erase-person";
 import { DatabaseError } from "@sasha/db/errors";
+import { requireNode } from "@sasha/db/require-node";
 import { checkStart } from "./check-start.js";
 import { refusal, type AppConfig } from "./config.js";
 import { ALL_MODULES } from "./modules/index.js";
 import { createSettingsStore } from "./services/settings-store.js";
 import { safeError } from "./utils/safe-error.js";
+
+requireNode();
 
 class RefusedError extends Error {}
 

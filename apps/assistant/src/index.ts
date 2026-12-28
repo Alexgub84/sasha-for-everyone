@@ -1,9 +1,12 @@
 import { BusinessConfigError } from "@sasha/business-config";
 import { createDbClient } from "@sasha/db/client";
+import { requireNode } from "@sasha/db/require-node";
 import { buildApp } from "./app.js";
 import { checkEnvironment, checkStart } from "./check-start.js";
 import { refusal } from "./config.js";
 import { safeError } from "./utils/safe-error.js";
+
+requireNode();
 
 // A failure nothing caught, a dropped promise too. Node would print the whole
 // error, and one from a module's code can quote a customer.

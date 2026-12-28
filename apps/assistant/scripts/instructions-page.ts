@@ -4,6 +4,7 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { requireNode } from "@sasha/db/require-node";
 import type { InstructionDefault } from "@sasha/db/instruction-defaults";
 import { catalogue } from "../src/conversation/catalogue.js";
 import { render, type Genders } from "../src/conversation/instruction.js";
@@ -226,5 +227,6 @@ export function instructionsPage(all: InstructionDefault[]): string {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  requireNode();
   writeFileSync(PAGE, instructionsPage(catalogue(ALL_MODULES)));
 }

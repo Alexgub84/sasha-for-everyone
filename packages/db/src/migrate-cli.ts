@@ -2,6 +2,9 @@
 import { fileURLToPath } from "node:url";
 import { createDbClient } from "./client.js";
 import { runMigrations } from "./migrate.js";
+import { requireNode } from "./require-node.js";
+
+requireNode();
 
 const MIGRATIONS = fileURLToPath(
   new URL("../drizzle/migrations", import.meta.url)

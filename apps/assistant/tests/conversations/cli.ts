@@ -7,6 +7,7 @@ import { join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
+import { requireNode } from "@sasha/db/require-node";
 import { casesFor } from "./cases.js";
 import { compare } from "./compare.js";
 import { JUDGE_MODEL } from "./judge.js";
@@ -176,6 +177,7 @@ export async function main(io: {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  requireNode();
   const lines = createInterface({
     input: process.stdin,
     output: process.stdout,
