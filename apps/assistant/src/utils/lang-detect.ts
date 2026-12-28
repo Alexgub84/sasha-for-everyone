@@ -54,7 +54,7 @@ export function tellsNoLanguage(text: string): boolean {
 }
 
 export function isQuestion(text: string): boolean {
-  return /[?\uFF1F\u061F]/.test(text);
+  return /[?\uFF1F\u061F\u1367]/.test(text);
 }
 
 // A whole message that asks for a language, and nothing else: "I teach

@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A whole message that asks to stop, or to start again, is now recognised in all
+  ten languages instead of Hebrew and English, and stops without asking the
+  model. The phrases of the eight new ones are not checked by a native speaker
+  (#17).
 - The sentences sent without the model, and the notices to the owner, now exist
   in all ten languages instead of Hebrew and English. The eight new ones are not
   checked by a native speaker. A sentence goes only in a language the business

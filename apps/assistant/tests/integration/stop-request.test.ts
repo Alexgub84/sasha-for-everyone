@@ -1,10 +1,12 @@
 /** A wish to stop said in free words. No real model: it is scripted here. */
+import { SUPPORTED_LANGS, type SupportedLang } from "@sasha/business-config";
 import { addSuppression, isSuppressed } from "@sasha/db/contact-suppressions";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { FIXED_MESSAGES } from "../../src/messages.js";
 import { ALL_MODULES } from "../../src/modules/index.js";
 import { optOutCommand } from "../../src/services/opt-out.js";
 import {
+  exampleBusiness,
   startAssistant,
   stubOutside,
   type Outside,
@@ -103,4 +105,236 @@ describe("a wish to stop in free words", () => {
     const scenarios = module?.qualityScenarios ?? [];
     expect(scenarios).toHaveLength(STOP_WISHES.length + NOT_STOP_WISHES.length);
   });
+});
+
+/**
+ * Each phrase the code obeys, beside a message close to it that must stay an
+ * ordinary one. The languages other than Hebrew and English are model-written
+ * and not checked by a native speaker.
+ */
+type Pair = [SupportedLang, string, string];
+const STOPS: Pair[] = [
+  ["ar", "توقف", "توقف الماء في الحديقة"],
+  ["ar", "توقّفوا من فضلكم", "توقفوا؟"],
+  ["ar", "إيقاف", "إيقاف الري يوم السبت"],
+  ["ar", "إلغاء الاشتراك", "كيف يتم إلغاء الاشتراك؟"],
+  ["ar", "أوقفوا الرسائل", "أوقفوا الماء"],
+  ["ar", "توقفوا عن مراسلتي", "لا تتوقفوا عن مراسلتي"],
+  ["ar", "لا تراسلوني بعد الآن", "لا تراسلوني بعد الساعة ستة"],
+  ["ar", "لا ترسلوا لي رسائل", "لا ترسلوا لي العامل غدا"],
+  ["ru", "Стоп!", "стоп-кран сломан"],
+  ["ru", "стоп, пожалуйста", "стоп?"],
+  ["ru", "Хватит мне писать", "хватит поливать"],
+  [
+    "ru",
+    "Перестаньте присылать сообщения",
+    "не переставайте присылать сообщения",
+  ],
+  ["ru", "прекратите мне писать", "вы прекратите мне писать?"],
+  ["ru", "Больше не пишите мне", "больше не пишите мне после шести"],
+  ["ru", "не пишите мне больше", "вы мне не пишите?"],
+  ["ru", "Отписаться", "как отписаться?"],
+  ["ru", "отпишите меня от рассылки", "напишите меня в список на вторник"],
+  ["zh", "停止", "停止浇水"],
+  ["zh", "请停止发送消息。", "你们停止发送消息了吗"],
+  ["zh", "不要再给我发消息了", "不要再给我发账单了"],
+  ["zh", "别再发了", "别再发了好吗？"],
+  ["zh", "退订", "怎么退订？"],
+  ["zh", "取消订阅", "取消预约"],
+  ["zh", "停止傳訊息", "停止灌溉"],
+  ["am", "አቁም", "አቁም፧"],
+  ["am", "እባክዎ አቁሙ", "ውሃውን አቁሙ"],
+  ["am", "መልእክት መላክ አቁሙ።", "ውሃ መላክ አቁሙ"],
+  ["am", "ከእንግዲህ መልዕክት አትላኩልኝ", "ነገ ሠራተኛ አትላኩልኝ"],
+  ["ti", "ደው በሉ", "ደው በሉ፧"],
+  ["ti", "በጃኹም ኣቋርጹ", "ማይ ኣቋርጹ"],
+  ["ti", "መልእኽቲ ምልኣኽ ደው ኣብሉ", "ማይ ደው ኣብሉ"],
+  ["ti", "ደጊም መልእኽቲ ኣይትስደዱለይ", "ጽባሕ ሰራሕተኛ ኣይትስደዱለይ"],
+  ["tl", "Itigil na po", "itigil ang pagdidilig"],
+  [
+    "tl",
+    "Itigil ang pagpapadala ng mga mensahe",
+    "kailan ititigil ang mga mensahe",
+  ],
+  [
+    "tl",
+    "Huwag na po kayong mag-text sa akin",
+    "huwag na kayong pumunta bukas",
+  ],
+  [
+    "tl",
+    "huwag na kayong magpadala ng mensahe",
+    "huwag kayong magpadala ng tao ngayon",
+  ],
+  ["th", "หยุดส่งข้อความ", "หยุดรดน้ำ"],
+  ["th", "กรุณาหยุดส่งครับ", "หยุดส่งไหมครับ"],
+  ["th", "เลิกส่งข้อความมา", "ร้านเลิกกี่โมง"],
+  ["th", "ไม่ต้องส่งข้อความมาอีกค่ะ", "ไม่ต้องส่งช่างมาอีกค่ะ"],
+  ["th", "ยกเลิกรับข้อความ", "ยกเลิกนัด"],
+  ["ro", "Opriți!", "opriți apa"],
+  ["ro", "oprește mesajele", "oprește irigarea"],
+  ["ro", "Vă rog opriti mesajele", "opriți mesajele?"],
+  ["ro", "Dezabonare", "cum fac dezabonare?"],
+  ["ro", "dezabonați-mă", "nu mă dezabonați"],
+  ["ro", "Nu-mi mai scrieți", "nu mi ați mai scris"],
+  ["ro", "Nu mai trimiteți mesaje", "nu mai trimiteți muncitorul"],
+  ["ar", "الغاء الاشتراك", "الغاء الموعد"],
+  ["ar", "أوقف الرسائل", "أوقف الماء"],
+  ["ar", "إيقاف الرسائل", "إيقاف الرسائل غير ممكن عندي"],
+  ["ar", "توقف عن إرسال الرسائل لي", "توقف عن إرسال العامل"],
+  ["ar", "لا تراسلني", "لماذا لا تراسلني"],
+  ["ar", "لا ترسل لي رسائل", "لا ترسل لي فاتورة"],
+  ["zh", "退訂", "退訂單"],
+  ["zh", "取消訂閱", "取消訂單"],
+  ["zh", "請不要再發訊息了", "不要再發生了"],
+  ["am", "ያቁሙ", "ሥራውን ያቁሙ"],
+  ["am", "መልእክት አይላኩልኝ", "ሠራተኛ አይላኩልኝ"],
+  ["ti", "ደው በል", "ኣብ ጥቓ ኣፍደገ ደው በል"],
+  ["ti", "ኣቋርጽ", "ማይ ኣቋርጽ"],
+  ["tl", "pakiitigil ang mga text", "pakiitigil ang tubig"],
+  ["tl", "wag na po kayong mag message", "wag na po kayong mag alala"],
+  ["th", "อย่าส่งข้อความมาอีก", "อย่าส่งช่างมาอีก"],
+  ["ro", "dezabonati-ma", "nu ma dezabonati"],
+];
+const STARTS: Pair[] = [
+  ["ar", "ابدأ", "ابدأ العمل غدا"],
+  ["ar", "اشتراك", "كم سعر الاشتراك"],
+  ["ar", "أرسلوا لي الرسائل من جديد", "أرسلوا لي العامل من جديد"],
+  ["ru", "Старт", "старт работ в восемь"],
+  ["ru", "подписаться", "где подписаться на договоре"],
+  ["ru", "Снова пишите мне", "напишите мне цену"],
+  ["ru", "присылайте мне сообщения снова", "присылайте мастера снова"],
+  ["zh", "开始", "开始浇水"],
+  ["zh", "订阅", "订阅多少钱"],
+  ["zh", "请重新给我发消息", "请重新给我发账单"],
+  ["am", "ጀምር", "ሥራ ጀምር"],
+  ["am", "እንደገና መልእክት ላኩልኝ", "እንደገና ሠራተኛ ላኩልኝ"],
+  ["ti", "ከም ብሓድሽ መልእኽቲ ስደዱለይ", "ከም ብሓድሽ ሰራሕተኛ ስደዱለይ"],
+  ["tl", "Magsimula", "magsimula kayo sa likod"],
+  ["tl", "magpadala ulit kayo ng mensahe", "magpadala ulit kayo ng tao"],
+  ["th", "เริ่ม", "เริ่มกี่โมง"],
+  ["th", "เริ่มส่งข้อความอีกครั้งค่ะ", "เริ่มรดน้ำอีกครั้งค่ะ"],
+  ["ro", "Abonare", "cât costă o abonare lunară"],
+  ["ro", "Trimiteți-mi din nou mesaje", "trimiteți-mi din nou oferta"],
+  ["ro", "porniți", "porniți irigarea"],
+  ["ar", "أرسل لي الرسائل", "أرسل لي السعر"],
+  ["ru", "пишите мне снова", "пишите мне на почту"],
+  ["zh", "開始", "開始施工了嗎"],
+  ["zh", "訂閱", "訂閱費"],
+  ["zh", "恢复发送", "恢复供水"],
+  ["am", "መልእክት እንደገና ላኩልኝ", "ፎቶ እንደገና ላኩልኝ"],
+  ["tl", "simulan", "simulan ang pagputol"],
+  ["ro", "începe", "când începe lucrarea"],
+];
+
+/** The word a sentence of ours tells the person to type: after its last colon. */
+const toType = (sentence: string): string =>
+  sentence
+    .split(/[:：፦]/)
+    .at(-1)!
+    .replace(/[.。።]/g, "")
+    .trim();
+
+describe("stop and start in every configurable language", () => {
+  const every = {
+    ...exampleBusiness("garden-care"),
+    supportedLangs: [...SUPPORTED_LANGS],
+  };
+
+  it.each(STOPS)("%s: %s stops, and %s does not", (_lang, stop, near) => {
+    expect(optOutCommand(stop)).toBe("stop");
+    expect(optOutCommand(near)).toBeNull();
+  });
+
+  it.each(STARTS)("%s: %s starts, and %s does not", (_lang, start, near) => {
+    expect(optOutCommand(start)).toBe("resume");
+    expect(optOutCommand(near)).toBeNull();
+  });
+
+  it.each(["stop ✋️", "הסר ❤️", "stop 1️⃣"])(
+    "%s is still read with an emoji after it",
+    (text) =>
+      expect(optOutCommand(text)).toBe(text.includes("1") ? null : "stop")
+  );
+
+  it("every configurable language can stop and start", async () => {
+    outside = stubOutside();
+    const app = await startAssistant({
+      env: { RATE_LIMIT_GLOBAL_MAX: "1000" },
+      deps: { business: every },
+    });
+    const calls = async () =>
+      (await app.database.sql`select count(*)::int as n from ai_calls`)[0]![
+        "n"
+      ];
+    const faults: string[] = [];
+    try {
+      for (const [i, lang] of SUPPORTED_LANGS.entries()) {
+        const from = `9725000000${60 + i}`;
+        // Hebrew and English have their own tests above and in opt-out.test.ts.
+        const stop =
+          STOPS.find((p) => p[0] === lang)?.[1] ??
+          { he: "הסר", en: "stop" }[lang as "he" | "en"];
+        const start =
+          STARTS.find((p) => p[0] === lang)?.[1] ??
+          { he: "תחזרו לשלוח לי", en: "start" }[lang as "he" | "en"];
+        const named = toType(FIXED_MESSAGES.stopped[lang]);
+        if (optOutCommand(named) !== "resume") faults.push(`${lang}: ${named}`);
+        const asked = toType(FIXED_MESSAGES.stopNotSaved[lang]);
+        if (optOutCommand(asked) !== "stop") faults.push(`${lang}: ${asked}`);
+        if (!stop || !start) {
+          faults.push(`${lang}: no phrase`);
+          continue;
+        }
+        const turns: [string, boolean, string | null][] = [
+          [stop, true, FIXED_MESSAGES.stopped[lang]],
+          [start, false, FIXED_MESSAGES.resumed[lang]],
+          [asked, true, null],
+          [named, false, null],
+        ];
+        const before = await calls();
+        for (const [n, [text, off, reply]] of turns.entries()) {
+          await app.say(text, from);
+          try {
+            await vi.waitFor(() => expect(sentTo(from).length).toBe(n + 1), {
+              timeout: 5_000,
+            });
+          } catch {
+            faults.push(`${lang}: ${text} not answered`);
+            break;
+          }
+          if ((await isSuppressed(app.database.db, from)) !== off) {
+            faults.push(`${lang}: ${text} did not ${off ? "stop" : "start"}`);
+          }
+          if (reply !== null && sentTo(from)[n] !== reply) {
+            faults.push(`${lang}: ${text} answered ${sentTo(from)[n]}`);
+          }
+        }
+        if ((await calls()) !== before) faults.push(`${lang}: model asked`);
+      }
+    } finally {
+      await app.stop();
+    }
+    expect(faults).toEqual([]);
+  }, 120_000);
+
+  it.each([
+    // Coral Nail Studio lists en and he, the dentist he only.
+    ["nail-salon", "en"],
+    ["dentist", "he"],
+  ] as const)(
+    "%s does not list Russian: стоп still stops, answered in %s",
+    async (name, lang) => {
+      outside = stubOutside();
+      const app = await startAssistant({ business: name });
+      try {
+        await app.say("стоп", "972500000022");
+        await answered("972500000022");
+        expect(sentTo("972500000022")).toEqual([FIXED_MESSAGES.stopped[lang]]);
+        expect(await isSuppressed(app.database.db, "972500000022")).toBe(true);
+      } finally {
+        await app.stop();
+      }
+    }
+  );
 });
