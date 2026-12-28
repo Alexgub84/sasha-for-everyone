@@ -166,7 +166,10 @@ assistant is silent on purpose: the AI conversation is switched off, a module
 has that person's conversation, or the conversation is in the hour after its
 turn limit. There the message is dropped with a log line, and a customer's
 "stop" is still taken. To decide this the sender's conversation is only read:
-a message over a limit creates and changes none.
+a dropped message never creates or changes a session. A customer's "stop" is
+not dropped, so it takes the full path: a session, a stored message and a
+do-not-contact row are created, and the confirmation and the owner's notice are
+sent.
 
 At the turn limit of a conversation the customer is told so and the owner gets
 one notice. For an hour further messages are kept and not answered ("stop" still
