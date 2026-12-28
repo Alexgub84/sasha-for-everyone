@@ -440,7 +440,7 @@ describe("the reply when she cannot answer", () => {
   });
 
   it("is sent when the budget blocks the call", async () => {
-    await start({ env: { AI_MAX_TURNS_PER_SESSION: "1" } });
+    await start({ env: { AI_DAILY_TOKEN_BUDGET: "1" } });
     await saveFallback();
     await say();
     expect(await say()).toBe(MINE);

@@ -262,7 +262,7 @@ describe("limits and switches", () => {
     await replies(1);
     await running.say("שוב");
     await replies(2);
-    expect(sentTo(CUSTOMER)[1]).toBe(FIXED_MESSAGES.busy.he);
+    expect(sentTo(CUSTOMER)[1]).toBe(FIXED_MESSAGES.turnLimit.he);
     expect(outside.asked).toHaveLength(1);
   });
 

@@ -7,11 +7,13 @@ import {
   removeSuppression,
 } from "@sasha/db/contact-suppressions";
 import {
-  claimStopNotice,
+  claimNotice,
   countOwnerRequestsSent,
-  releaseStopNotice,
   markOwnerRequestSent,
+  noticeSentAt,
+  releaseNotice,
   saveOwnerRequest,
+  STOP_NOTICE,
 } from "@sasha/db/owner-requests";
 import { getFeatureSwitches } from "@sasha/db/settings";
 import type { IncomingMessage } from "../conversation/types.js";
@@ -38,6 +40,7 @@ import {
   requestNotice,
   soleLang,
   stopNotice,
+  turnLimitNotice,
   type Bilingual,
 } from "../messages.js";
 import type { ChannelKind, PinoLike, Lang, Turn } from "../modules/types.js";
@@ -238,7 +241,8 @@ async function noticeOfStop(
   // When it cannot be counted, the owner hears it rather than not.
   let due = true;
   await safe("stop notice count", deps.log, async () => {
-    due = await claimStopNotice(deps.db, phone, new Date(Date.now() - HOUR));
+    const since = new Date(Date.now() - HOUR);
+    due = await claimNotice(deps.db, phone, STOP_NOTICE, since);
   });
   if (!due) return;
   const main = deps.instances["main"]!;
@@ -249,7 +253,7 @@ async function noticeOfStop(
   if (told) return;
   deps.log.warn({}, "owner not told of a stop request");
   await safe("stop notice release", deps.log, () =>
-    releaseStopNotice(deps.db, phone)
+    releaseNotice(deps.db, phone, STOP_NOTICE)
   );
 }
 
@@ -267,6 +271,76 @@ async function tellOwners(deps: HandlerDeps, text: string): Promise<boolean> {
 }
 
 const HOUR = 3_600_000;
+
+/** How long a conversation at its reply limit is left unanswered. */
+const TURN_LIMIT_PAUSE_MS = HOUR;
+/** Says since when a conversation is at its limit. */
+const turnLimitKey = (conversationId: string): string =>
+  `turn-limit|${conversationId}`;
+/** Says that the owner heard of it. */
+const turnLimitToldKey = (conversationId: string): string =>
+  `turn-limit-told|${conversationId}`;
+/** A turn under these keys is taken once and never again. */
+const ONCE = new Date(0);
+
+/**
+ * For a message to a conversation at its reply limit. Tells the owner of a
+ * customer's once, trying again while that fails, and returns the sentence for
+ * the person: the first time only, null after it.
+ */
+async function atTurnLimit(
+  msg: IncomingMessage,
+  session: Session,
+  deps: HandlerDeps,
+  customer: boolean,
+  lang: string
+): Promise<string | null> {
+  const phone = normalizePhone(msg.from);
+  const { business } = deps.instances["main"]!;
+  const mark = turnLimitKey(session.conversationId);
+  const first = await claimNotice(deps.db, phone, mark, ONCE);
+  const toldKey = turnLimitToldKey(session.conversationId);
+  let told = false;
+  if (customer && (await claimNotice(deps.db, phone, toldKey, ONCE))) {
+    told = await tellOwners(
+      deps,
+      turnLimitNotice(business.defaultLang, chatIdToPhone(msg.chatId))
+    );
+    if (!told) {
+      deps.log.warn({}, "owner not told of the turn limit");
+      await safe("turn limit release", deps.log, () =>
+        releaseNotice(deps.db, phone, toldKey)
+      );
+    }
+  }
+  if (!first) return null;
+  if (told) return inLanguage(FIXED_MESSAGES.turnLimit, lang);
+  const { contact } = business;
+  return [
+    inLanguage(FIXED_MESSAGES.turnLimitNotTold, lang),
+    contact ? reachDirectly(lang, contact) : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/** True when the pause at this conversation's reply limit has ended. */
+async function pauseIsOver(
+  msg: IncomingMessage,
+  session: Session,
+  deps: HandlerDeps
+): Promise<boolean> {
+  let over = false;
+  await safe("turn limit mark", deps.log, async () => {
+    const at = await noticeSentAt(
+      deps.db,
+      normalizePhone(msg.from),
+      turnLimitKey(session.conversationId)
+    );
+    over = at !== null && Date.now() - at.getTime() >= TURN_LIMIT_PAUSE_MS;
+  });
+  return over;
+}
 
 interface Passed {
   /** How many reached the owner. */
@@ -439,10 +513,12 @@ export async function heldByModule(
 async function answer(msg: IncomingMessage, deps: HandlerDeps): Promise<void> {
   const { sessionStore, aiClient, budgetGuard, instances, team, log } = deps;
 
-  const session = await sessionStore.getOrCreate({
-    phoneNumber: msg.from,
-    chatId: msg.chatId,
-  });
+  const writer = { phoneNumber: msg.from, chatId: msg.chatId };
+  let session = await sessionStore.getOrCreate(writer);
+  if (await pauseIsOver(msg, session, deps)) {
+    await sessionStore.completeSession(session.key);
+    session = await sessionStore.getOrCreate(writer);
+  }
   // A message taken up after a restart may be in the history already.
   let unsaved = msg.text;
   if (msg.recovered) {
@@ -526,6 +602,35 @@ async function answer(msg: IncomingMessage, deps: HandlerDeps): Promise<void> {
     await safe("listeners", log, () => lifecycleEmitter.drain());
     return;
   }
+  const phone = normalizePhone(msg.from);
+  const customer =
+    !team.phonesWithRole("admin").includes(phone) &&
+    !team.phonesWithRole("worker").includes(phone);
+  // Before the language is looked at: a model may be asked for that.
+  const limit = budgetGuard.checkBefore({
+    sessionTurnCount: earlier.filter((m) => m.role === "assistant").length,
+  });
+  if (limit.reason === "session_turns") {
+    log.warn({ reason: limit.reason }, "ai budget blocked");
+    const spoken = (sole ??
+      session.detectedLang ??
+      answerLang(msg.text, business.defaultLang)) as Lang;
+    const who = announce(spoken);
+    const reply = await atTurnLimit(msg, session, deps, customer, spoken);
+    if (reply) {
+      await safe("history", log, () =>
+        sessionStore.appendMessage(session.key, {
+          role: "assistant",
+          content: reply,
+        })
+      );
+      await send(deps, msg.chatId, reply);
+      lifecycleEmitter.emit({ type: "assistant.message", ...who, text: reply });
+    }
+    await safe("touch", log, () => sessionStore.touchSession(session.key));
+    await safe("listeners", log, () => lifecycleEmitter.drain());
+    return;
+  }
   let lang = (sole ?? session.detectedLang ?? business.defaultLang) as Lang;
   const only = business.supportedLangs;
   const wish = lastWish(
@@ -589,11 +694,7 @@ async function answer(msg: IncomingMessage, deps: HandlerDeps): Promise<void> {
   services["session-close"] = { closer };
 
   const stop = createStopRecorder();
-  const phone = normalizePhone(msg.from);
   const passing = createRequestRecorder();
-  const customer =
-    !team.phonesWithRole("admin").includes(phone) &&
-    !team.phonesWithRole("worker").includes(phone);
   if (customer) {
     services["stop-request"] = { recorder: stop };
     services["owner-request"] = { recorder: passing };

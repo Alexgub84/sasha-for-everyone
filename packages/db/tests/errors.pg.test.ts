@@ -39,8 +39,9 @@ const CALLS: Record<string, (db: DbClient) => Promise<unknown>> = {
   markOwnerRequestSent: (db) => requests.markOwnerRequestSent(db, 1),
   countOwnerRequestsSent: (db) =>
     requests.countOwnerRequestsSent(db, PHONE, NOW),
-  claimStopNotice: (db) => requests.claimStopNotice(db, PHONE, NOW),
-  releaseStopNotice: (db) => requests.releaseStopNotice(db, PHONE),
+  claimNotice: (db) => requests.claimNotice(db, PHONE, NAME, NOW),
+  noticeSentAt: (db) => requests.noticeSentAt(db, PHONE, NAME),
+  releaseNotice: (db) => requests.releaseNotice(db, PHONE, NAME),
   findLeads: (db) => leads.findLeads(db, { query: `${NAME} ${PHONE}` }),
   createLead: (db) => leads.createLead(db, person, NAME),
   createLeadUnlessPhoneExists: (db) =>

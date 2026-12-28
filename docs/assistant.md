@@ -153,6 +153,11 @@ Set in the environment, see `apps/assistant/.env.example`: messages per sender
 and in all, turns per conversation, tokens a day, and a pause after repeated
 model failures.
 
+At the turn limit of a conversation the customer is told so and the owner gets
+one notice. For an hour further messages are kept and not answered ("stop" still
+works); the next one starts a new conversation. Pictures, files and unheard
+voice notes still get their fixed sentence in that hour.
+
 The id of every message taken for answering is kept in the database, so a
 delivery repeated after a restart is not answered again. The message itself is
 kept beside it until it is answered. At the next start, one that was taken and

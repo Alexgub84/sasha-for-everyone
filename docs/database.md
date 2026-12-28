@@ -31,7 +31,7 @@ The application writes times in UTC.
 | `instruction_overrides`        | An instruction text the business edited, or has reset.      |
 | `instruction_override_history` | One save or reset of such an edit.                          |
 | `operator_customer_mode`       | A team member who asked to be treated as a customer.        |
-| `notification_deliveries`      | A reminder, summary or stop notice marked as sent.          |
+| `notification_deliveries`      | A reminder, summary, stop or turn-limit notice marked sent. |
 | `inbound_messages`             | The id of each received message, so none is answered twice. |
 | `owner_requests`               | What a customer asked to have passed on to the owner.       |
 | `contact_suppressions`         | A number the application must not contact.                  |
