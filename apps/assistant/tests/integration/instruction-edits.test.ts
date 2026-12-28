@@ -440,7 +440,8 @@ describe("the reply when she cannot answer", () => {
   });
 
   it("is sent when the budget blocks the call", async () => {
-    await start({ env: { AI_DAILY_TOKEN_BUDGET: "1" } });
+    // The language question and the first answer cost 70 each.
+    await start({ env: { AI_DAILY_TOKEN_BUDGET: "71" } });
     await saveFallback();
     await say();
     expect(await say()).toBe(MINE);

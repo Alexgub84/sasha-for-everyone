@@ -11,6 +11,7 @@ import { sanitizeAndWrapUserMessage } from "../../src/conversation/sanitize-user
 import { findForbiddenTerms } from "../../src/conversation/forbidden-terms.js";
 import { quoted } from "../../src/utils/escape.js";
 import { detectLang } from "../../src/utils/lang-detect.js";
+import type { ICountedAiClient } from "../../src/services/ai-call-log.js";
 import { createFakeAiClient } from "../../src/services/ai/fake.js";
 import * as phone from "../../src/utils/phone.js";
 
@@ -86,7 +87,15 @@ const READERS: [string, (text: string) => unknown][] = [
   ],
   ["forbidden words", (t) => findForbiddenTerms(t, "owner")],
   ["a quoted value", (t) => quoted(t)],
-  ["the language", (t) => detectLang(t, createFakeAiClient())],
+  [
+    "the language",
+    (t) =>
+      detectLang(t, createFakeAiClient() as unknown as ICountedAiClient, {
+        sessionKey: "s",
+        conversationId: "c",
+        chatId: "c1",
+      }),
+  ],
   ["a name", (t) => shortNameSchema.safeParse(t)],
   [
     "a phone in the settings",

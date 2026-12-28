@@ -1,4 +1,4 @@
-import type { IAiClient } from "../services/ai/types.js";
+import type { CallContext, ICountedAiClient } from "../services/ai-call-log.js";
 import { SUPPORTED_LANGS, type SupportedLang } from "@sasha/business-config";
 import { render } from "../conversation/instruction.js";
 import { TEXTS } from "../conversation/texts.js";
@@ -128,20 +128,24 @@ export function keepsLang(text: string): boolean {
 
 /**
  * Undefined for a language we do not have. "failed" when the model could not
- * say: that is no reason to think the language is one we do not speak.
+ * say, or may not be asked (null): that is no reason to think the language is
+ * one we do not speak.
  */
 export async function detectLang(
   text: string,
-  aiClient: IAiClient
+  aiClient: ICountedAiClient | null,
+  call: CallContext
 ): Promise<SupportedLang | "failed" | undefined> {
   const script = mainScript(text);
   if (script && script !== "latin" && script !== "other") return script;
+  if (!aiClient) return "failed";
 
   try {
     const response = await aiClient.chat({
       messages: [{ role: "user", content: text }],
       systemPrompt: render(TEXTS.detectLanguage, "en"),
       maxRetries: 4,
+      call,
     });
     const code = response.text
       .trim()

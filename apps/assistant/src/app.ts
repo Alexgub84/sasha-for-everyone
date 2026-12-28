@@ -32,6 +32,10 @@ import {
 } from "./modules/index.js";
 import type { BotModule, ModuleWebhook, Shared } from "./modules/types.js";
 import { registerMetaWebhookRoute } from "./routes/meta-webhook.js";
+import {
+  countedAiClient,
+  type ICountedAiClient,
+} from "./services/ai-call-log.js";
 import { createFailoverAiClient } from "./services/ai/failover.js";
 import { createAiClientFromSettings } from "./services/ai/real.js";
 import type { IAiClient } from "./services/ai/types.js";
@@ -370,21 +374,36 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     return withOptOut(channel, db, log);
   }
 
+  const budgetGuard = createInMemoryBudgetGuard({
+    maxTurnsPerSession: config.AI_MAX_TURNS_PER_SESSION,
+    dailyTokenBudget: config.AI_DAILY_TOKEN_BUDGET,
+    circuitBreakerThreshold: config.AI_CIRCUIT_BREAKER_THRESHOLD,
+    circuitBreakerCooldownMs: config.AI_CIRCUIT_BREAKER_COOLDOWN_SECONDS * 1000,
+    initialDailyTokens: await loadDaily24hTokens(database.sql, log),
+  });
+
   /** The model client holds the settings' time limits: one for each version. */
-  const models = new WeakMap<BusinessConfig, IAiClient>();
-  function modelFor(business: BusinessConfig): IAiClient {
+  const models = new WeakMap<BusinessConfig, ICountedAiClient>();
+  function modelFor(business: BusinessConfig): ICountedAiClient {
     let model = models.get(business);
     if (!model) {
-      models.set(business, (model = buildAiClient(config, business, log)));
+      // Counted outside the failover, so that a turn it saves counts once.
+      model = countedAiClient({
+        ai: buildAiClient(config, business, log),
+        db,
+        budgetGuard,
+        log,
+      });
+      models.set(business, model);
     }
     return model;
   }
 
   // For modules and jobs, which are not one message: the newest settings.
   const channelClient = channelFor(current);
-  const aiClient: IAiClient = {
+  const aiClient = {
     chat: (args) => modelFor(current()).chat(args),
-  };
+  } as ICountedAiClient;
 
   const sessionStore = createPostgresSessionStore({
     db,
@@ -469,14 +488,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     db,
     sessionStore,
     clientStore,
-    budgetGuard: createInMemoryBudgetGuard({
-      maxTurnsPerSession: config.AI_MAX_TURNS_PER_SESSION,
-      dailyTokenBudget: config.AI_DAILY_TOKEN_BUDGET,
-      circuitBreakerThreshold: config.AI_CIRCUIT_BREAKER_THRESHOLD,
-      circuitBreakerCooldownMs:
-        config.AI_CIRCUIT_BREAKER_COOLDOWN_SECONDS * 1000,
-      initialDailyTokens: await loadDaily24hTokens(database.sql, log),
-    }),
+    budgetGuard,
     modules: started,
     ...(config.TRANSCRIPTION_API_KEY
       ? {

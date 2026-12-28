@@ -15,6 +15,8 @@ import { buildApp } from "../../src/app.js";
 import { parseConfig } from "../../src/config.js";
 import { FIXED_MESSAGES, languageQuestion } from "../../src/messages.js";
 import { createAiClient } from "../../src/services/ai/real.js";
+import { render } from "../../src/conversation/instruction.js";
+import { TEXTS } from "../../src/conversation/texts.js";
 import { optOutCommand } from "../../src/services/opt-out.js";
 import { claimsPassedOn, claimsRecognition } from "./claims.js";
 import { judgeConversation } from "./judge.js";
@@ -138,7 +140,8 @@ async function deliver(
   from: string,
   text: string,
   picture: boolean
-): Promise<void> {
+): Promise<string> {
+  const id = `wamid.in.${++messages}`;
   const content = picture
     ? { type: "image", image: { id: "1", caption: text } }
     : { type: "text", text: { body: text } };
@@ -157,7 +160,7 @@ async function deliver(
               messages: [
                 {
                   from,
-                  id: `wamid.in.${++messages}`,
+                  id,
                   timestamp: String(Math.floor(Date.now() / 1000)),
                   ...content,
                 },
@@ -177,6 +180,7 @@ async function deliver(
       "x-hub-signature-256": `sha256=${createHmac("sha256", APP_SECRET).update(payload).digest("hex")}`,
     },
   });
+  return id;
 }
 
 interface Had {
@@ -199,7 +203,9 @@ async function converse(
     >`
       select a.tool_calls, a.system_prompt from ai_calls a
       join sessions s on s.key = a.session_key
-      where s.phone_number = ${phone} order by a.id`;
+      where s.phone_number = ${phone}
+        and a.system_prompt <> ${render(TEXTS.detectLanguage, "en")}
+      order by a.id`;
   const requests = async () => {
     const [row] = await database.sql<{ sent: number; unsent: number }[]>`
       select count(notified_at)::int as sent,
@@ -209,27 +215,34 @@ async function converse(
   };
   const turns: Exchange[] = [];
   let seconds = 0;
-  let asked = 0;
+  let calledModel = false;
   for (const turn of c.turns) {
     if (turn.nextDay) {
       await database.sql`update sessions set last_active_at = last_active_at - interval '2 days' where phone_number = ${phone}`;
     }
     const before = sent.get(phone)?.length ?? 0;
     const fixed = optOutCommand(turn.text) !== null;
-    if (!fixed) asked += 1;
+    if (!fixed) calledModel = true;
     const answered = () => (sent.get(phone)?.length ?? 0) > before;
-    const recorded = async () => !fixed && (await calls()).length >= asked;
+    let id = "";
+    // Marked once everything about the message is done, its records included.
+    const handled = async () => {
+      const done = await database.sql`
+        select 1 from inbound_messages
+        where message_id = ${id} and done_at is not null`;
+      return done.length > 0;
+    };
     const started = Date.now();
-    await deliver(app, phone, turn.text, turn.picture ?? false);
-    await until(async () => answered() || (await recorded()), 90_000);
+    id = await deliver(app, phone, turn.text, turn.picture ?? false);
+    await until(async () => answered() || (await handled()), 90_000);
     if (!fixed) {
       seconds = Math.max(seconds, (Date.now() - started) / 1000);
-      // The record is written just after the reply leaves. A failure leaves none.
+      // What the turn did is saved just after the reply leaves.
       const failed = () =>
         (sent.get(phone) ?? [])
           .slice(before)
           .some((r) => COULD_NOT.includes(r));
-      await until(async () => failed() || (await recorded()), 5_000);
+      await until(async () => failed() || (await handled()), 5_000);
     }
     turns.push({
       said: turn.text,
@@ -247,7 +260,7 @@ async function converse(
       tools: made.flatMap((m) => (m.tool_calls ?? []).map((t) => t.toolName)),
       requests: await requests(),
     },
-    calledModel: asked > 0,
+    calledModel,
     seconds,
     instructions: made.at(-1)?.system_prompt ?? "",
   };

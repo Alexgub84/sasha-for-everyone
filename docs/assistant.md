@@ -154,6 +154,12 @@ Set in the environment, see `apps/assistant/.env.example`: messages per sender
 and in all, turns per conversation, tokens a day, and a pause after repeated
 model failures.
 
+Every call to the text model that got an answer counts toward the tokens a day:
+the answer, the question which language a message is in, and the rewrite of a
+reply with forbidden words. With the budget spent, or during a pause after
+failures, the language is not asked and the letters decide. Voice transcription
+is billed by the minute and is not counted; neither is a call that failed.
+
 A message over the limit per sender or in all is not kept, and no model is
 called for it. The sender gets one fixed sentence asking to write again in a few
 minutes, at most once in a sender's window
