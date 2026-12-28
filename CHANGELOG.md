@@ -12,7 +12,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - What the model was told and answered in `ai_calls` is emptied after 30 days
   (`AI_CALL_CONTENT_KEEP_DAYS`); token counts stay. The messages of a
   conversation are still kept with no limit. The first start after updating
-  empties the older calls, in batches. Run
+  empties the older calls, in batches. This cannot be undone without a backup:
+  to keep them longer, set `AI_CALL_CONTENT_KEEP_DAYS` before updating. Run
   `npm run db:migrate` when updating (#10).
 - The question which language a message is in, and the rewrite of a reply with
   forbidden words, now count toward the daily token budget and have their own
