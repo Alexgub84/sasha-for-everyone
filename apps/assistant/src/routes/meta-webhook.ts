@@ -7,6 +7,7 @@ import {
   handleIncomingMessage,
   heldByModule,
   send,
+  silentOnPurpose,
   type HandlerDeps,
 } from "../handlers/incoming-message.handler.js";
 import {
@@ -224,7 +225,23 @@ export function registerMetaWebhookRoute(
     return turn;
   }
 
-  /** True when the message is dropped; the sender hears so once a window. */
+  /** False also when it cannot be told: then the person hears the sentence. */
+  async function keptSilent(from: string): Promise<boolean> {
+    try {
+      const settings = await read();
+      if (!settings) return false;
+      const chatId = phoneToChatId(from);
+      return await silentOnPurpose(from, chatId, depsFor(settings));
+    } catch (err) {
+      deps.log.warn({ error: safeError(err) }, "silence not read");
+      return false;
+    }
+  }
+
+  /**
+   * True when the message is dropped; the sender hears so once a window, unless
+   * she is silent to them on purpose.
+   */
   async function overLimit(
     from: string,
     text: string | null
@@ -236,7 +253,7 @@ export function registerMetaWebhookRoute(
         : null;
     if (!limit) return false;
     deps.log.warn({ limit }, "rate limit exceeded");
-    if (opts.tooFast.check(from)) {
+    if (opts.tooFast.check(from) && !(await keptSilent(from))) {
       const lang = soleNow() ?? (text === null ? null : guessLang(text));
       await send(
         deps,

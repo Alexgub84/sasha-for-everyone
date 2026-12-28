@@ -160,8 +160,11 @@ minutes, at most once in a sender's window
 (`RATE_LIMIT_PER_SENDER_WINDOW_MINUTES`), in the business's only language, else
 Hebrew or English by the letters, else both. A whole message that says "stop"
 is taken over either limit; "start" is not. A wish to stop said in other words
-or in a voice note over the limit is lost. The sentence is sent also while the
-AI conversation is switched off or a conversation is paused at its turn limit.
+or in a voice note over the limit is lost. No sentence is sent where the
+assistant is silent on purpose: the AI conversation is switched off, a module
+has that person's conversation, or the conversation is in the hour after its
+turn limit. There the message is dropped with a log line, and "stop" is still
+taken.
 
 At the turn limit of a conversation the customer is told so and the owner gets
 one notice. For an hour further messages are kept and not answered ("stop" still

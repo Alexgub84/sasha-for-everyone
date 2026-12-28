@@ -6,20 +6,28 @@
   confirmed. A "stop" sent within two seconds of another message was joined to
   it and no longer recognised by the code.
 - What changes for a customer or the owner: The customer gets one sentence
-  asking to write again in a few minutes. "stop" is saved and confirmed, and the
-  owner gets the usual notice.
+  asking to write again in a few minutes, except where the assistant is silent
+  on purpose: the AI conversation is switched off, a module has that person's
+  conversation, or the conversation is in the hour after its reply limit. A
+  customer's "stop" is saved and confirmed in every case, and the owner gets
+  the usual notice.
 - The rule that now holds: Over a limit a sender hears so at most once in a
-  sender's window, without a model call and without keeping the message. A whole
-  message that says "stop" skips both limits. A message that only asks to stop
-  or to start is never joined to others.
+  sender's window, without a model call and without keeping the message. A
+  whole message that says "stop" skips both limits. Where the assistant is
+  silent on purpose, a message over a limit is dropped with only a log line. A
+  message that only asks to stop or to start is never joined to others.
 - What stops it coming back: `apps/assistant/tests/integration/rate-limit.test.ts` :: "over the limit a person hears once, and stop still works";
-  `apps/assistant/tests/integration/rate-limit.test.ts` :: "keeps a stop sent right after another message"
+  `apps/assistant/tests/integration/rate-limit.test.ts` :: "keeps a stop sent right after another message";
+  `apps/assistant/tests/integration/rate-limit.test.ts` :: "says nothing over the limit while the AI is switched off, and takes stop";
+  `apps/assistant/tests/integration/rate-limit.test.ts` :: "says nothing over the limit to a person answered by hand, and takes stop";
+  `apps/assistant/tests/integration/rate-limit.test.ts` :: "says nothing over the limit in the pause after the reply limit, and takes stop"
 - What was not checked: No real model and no real WhatsApp number was used. A
   wish to stop said in other words or in a voice note over the limit is still
-  lost. The limits are per running copy and reset at a restart, and a flood from
-  many numbers still gets one reply each. The sentence is also sent while the AI
-  conversation is switched off or a conversation is paused at its turn limit. A
-  team member's "stop" also skips the limits and is read by the model. The same
-  kind of silence was left in these places: a second picture or file within a
-  minute gets nothing, on purpose; a delivery for another number is ignored; a
-  message left unanswered and too old at the next start gets only a log line.
+  lost. The limits are per running copy and reset at a restart, and a flood
+  from many numbers still gets one reply each. When the settings or the
+  conversation cannot be read, the sentence is sent. No shipped module takes a
+  conversation over, so that case was tested with a test module only. A team
+  member's "stop" also skips the limits and is read by the model. The same kind
+  of silence was left in these places: a second picture or file within a minute
+  gets nothing, on purpose; a delivery for another number is ignored; a message
+  left unanswered and too old at the next start gets only a log line.

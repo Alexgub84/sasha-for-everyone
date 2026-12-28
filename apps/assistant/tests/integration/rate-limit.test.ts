@@ -1,9 +1,15 @@
 /** Over a message limit: one "write again" sentence, and stop still works. */
 import { isSuppressed } from "@sasha/db/contact-suppressions";
+import { setFeatureSwitches } from "@sasha/db/settings";
+import { jsonSchema } from "ai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { FIXED_MESSAGES } from "../../src/messages.js";
+import { ALL_MODULES } from "../../src/modules/index.js";
+import type { BotModule } from "../../src/modules/types.js";
 import {
   CUSTOMER,
+  exampleBusiness,
   startAssistant,
   stubOutside,
   type Outside,
@@ -119,4 +125,107 @@ it("keeps a stop sent right after another message", async () => {
   ]);
   expect(outside.asked).toHaveLength(2);
   expect(outside.asked[0]!.last).not.toContain("stop");
+});
+
+/** A module that has one person's conversation: the owner answers by hand. */
+const byHand: BotModule = {
+  id: "sample",
+  version: "1.0.0",
+  dataSchema: z.object({}),
+  promptOrder: 60,
+  channels: ["customer"],
+  toolNames: { customer: ["sample_tool"] },
+  systemPromptFragment: () => null,
+  turnContext: () => null,
+  tools: () => ({
+    sample_tool: { inputSchema: jsonSchema({ type: "object" }) },
+  }),
+  start: () => ({
+    intercept: async ({ message }) =>
+      message.from === CUSTOMER ? "silence" : false,
+  }),
+};
+
+const settled = () =>
+  vi.waitFor(
+    async () => {
+      const open = await running.database
+        .sql`select 1 from inbound_messages where done_at is null`;
+      expect(open).toHaveLength(0);
+    },
+    { timeout: 10_000 }
+  );
+async function sayAll(...texts: string[]): Promise<void> {
+  for (const text of texts) {
+    await running.say(text);
+    await settled();
+  }
+}
+
+describe("no sentence where she is silent on purpose", () => {
+  it("says nothing over the limit while the AI is switched off, and takes stop", async () => {
+    running = await startAssistant({ env: { RATE_LIMIT_PER_SENDER_MAX: "1" } });
+    await setFeatureSwitches(running.database.db, {
+      aiConversationEnabled: false,
+    });
+    await sayAll("hello", "are you there?", "hello??");
+    await quiet();
+    expect(sentTo(CUSTOMER)).toEqual([]);
+    await running.say("stop");
+    await received(confirmed.en);
+    expect(sentTo(CUSTOMER)).toEqual([confirmed.en]);
+    expect(await stopped()).toBe(true);
+  });
+
+  it("says nothing over the limit to a person answered by hand, and takes stop", async () => {
+    const business = exampleBusiness("garden-care");
+    running = await startAssistant({
+      env: { RATE_LIMIT_PER_SENDER_MAX: "1" },
+      deps: {
+        modules: [...ALL_MODULES, byHand],
+        business: {
+          ...business,
+          enabledModules: new Map([...business.enabledModules, ["sample", {}]]),
+        },
+      },
+    });
+    await sayAll("hello", "are you there?", "hello??");
+    await quiet();
+    expect(sentTo(CUSTOMER)).toEqual([]);
+    const kept = await running.database
+      .sql`select content from session_messages`;
+    expect(kept.map((r) => r["content"])).toEqual(["hello"]);
+    await running.say("stop");
+    await received(confirmed.en);
+    expect(sentTo(CUSTOMER)).toEqual([confirmed.en]);
+    expect(await stopped()).toBe(true);
+    // Another person, not held, still hears it.
+    await running.say("hello", OTHER);
+    await running.say("again", OTHER);
+    await received(tooFast.en, OTHER);
+  });
+
+  it("says nothing over the limit in the pause after the reply limit, and takes stop", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    running = await startAssistant({
+      env: { RATE_LIMIT_PER_SENDER_MAX: "2", AI_MAX_TURNS_PER_SESSION: "1" },
+    });
+    await sayAll("hello", "and the second thing");
+    expect(sentTo(CUSTOMER)).toHaveLength(2);
+    await sayAll("are you there?", "hello??");
+    await quiet();
+    expect(sentTo(CUSTOMER)).toHaveLength(2);
+    await running.say("stop");
+    await received(confirmed.en);
+    expect(sentTo(CUSTOMER)).toHaveLength(3);
+    expect(await stopped()).toBe(true);
+    // Once the pause has ended the sentence is said again.
+    await running.database
+      .sql`update notification_deliveries set sent_at = sent_at - make_interval(mins => 61)`;
+    vi.setSystemTime(Date.now() + 61_000);
+    await running.say("one");
+    await running.say("two");
+    await running.say("three");
+    await received(tooFast.en);
+  });
 });
