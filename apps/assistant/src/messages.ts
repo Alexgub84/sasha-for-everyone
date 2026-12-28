@@ -44,6 +44,11 @@ export const FIXED_MESSAGES = {
     he: "השיחה הגיעה לבינתיים למגבלה שלה. ההודעה על כך לא עברה אל העסק. אפשר לכתוב שוב בעוד שעה.",
     en: "This conversation has reached its limit for now. It was not passed on to the business. Please write again in an hour.",
   },
+  /** Over a message limit. The message is not kept, so nothing is promised. */
+  tooFast: {
+    he: "מגיעות כרגע יותר מדי הודעות, ולכן ההודעה הזו לא נקלטה. אפשר לכתוב שוב בעוד כמה דקות.",
+    en: "Too many messages are arriving right now, so this one was not taken in. Please write again in a few minutes.",
+  },
   /** A picture, a file, a location and the like. */
   unreadable: {
     he: "ההודעה הגיעה, אבל אין אפשרות לפתוח כאן תמונות, קבצים או מיקום. אפשר לכתוב את זה במילים?",

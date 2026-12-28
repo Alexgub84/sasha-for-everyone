@@ -6,7 +6,9 @@ import { handleIncomingAudio } from "../handlers/incoming-audio.handler.js";
 import {
   handleIncomingMessage,
   heldByModule,
+  isTeamPhone,
   send,
+  silentOnPurpose,
   type HandlerDeps,
 } from "../handlers/incoming-message.handler.js";
 import {
@@ -29,6 +31,7 @@ import {
   takeUnansweredMessages,
 } from "@sasha/db/inbound-messages";
 import { phoneToChatId } from "../services/channel/chat-id.js";
+import { optOutCommand } from "../services/opt-out.js";
 import { filterToPhoneNumberId } from "../services/channel/cloud-api-recipient.js";
 import {
   cloudApiWebhookSchema,
@@ -52,6 +55,8 @@ export interface MetaWebhookOptions {
   fetchMedia: (mediaId: string) => Promise<MediaFetchResult>;
   perSender: IRateLimiter;
   global: IRateLimiter;
+  /** One "write again" sentence for each sender in a sender's window. */
+  tooFast: IRateLimiter;
   debounceMs: number;
   recoveryMinutes: number;
   keepDays: number;
@@ -221,18 +226,63 @@ export function registerMetaWebhookRoute(
     return turn;
   }
 
+  /** False also when it cannot be told: then the person hears the sentence. */
+  async function keptSilent(from: string): Promise<boolean> {
+    try {
+      const settings = await read();
+      if (!settings) return false;
+      const chatId = phoneToChatId(from);
+      return await silentOnPurpose(from, chatId, depsFor(settings));
+    } catch (err) {
+      deps.log.warn({ error: safeError(err) }, "silence not read");
+      return false;
+    }
+  }
+
+  /**
+   * True when the message is dropped; the sender hears so once a window, unless
+   * she is silent to them on purpose.
+   */
+  async function overLimit(
+    from: string,
+    text: string | null
+  ): Promise<boolean> {
+    const limit = !opts.perSender.check(from)
+      ? "sender"
+      : !opts.global.check("all")
+        ? "global"
+        : null;
+    if (!limit) return false;
+    deps.log.warn({ limit }, "rate limit exceeded");
+    if (opts.tooFast.check(from) && !(await keptSilent(from))) {
+      const lang = soleNow() ?? (text === null ? null : guessLang(text));
+      await send(
+        deps,
+        phoneToChatId(from),
+        inLanguage(FIXED_MESSAGES.tooFast, lang)
+      );
+    }
+    return true;
+  }
+
+  /** A wish to stop that the opt-out code would act on: a customer's. */
+  async function customerStops(
+    from: string,
+    text: string | null
+  ): Promise<boolean> {
+    if (text === null || optOutCommand(text) !== "stop") return false;
+    const settings = await read();
+    return settings !== null && !isTeamPhone(from, depsFor(settings).team);
+  }
+
   async function dispatch(message: CloudApiInboundMessage): Promise<void> {
     if (message.kind === "unsupported" && !UNREADABLE.has(message.type)) return;
     // The quick check first; the database remembers across restarts.
     if (!seen.markSeen(message.messageId)) return;
-    if (!opts.perSender.check(message.from)) {
-      deps.log.warn({ limit: "sender" }, "rate limit exceeded");
-      return;
-    }
-    if (!opts.global.check("all")) {
-      deps.log.warn({ limit: "global" }, "rate limit exceeded");
-      return;
-    }
+    const text = "text" in message ? message.text : null;
+    // A customer's stop is taken at any rate; "start" is limited like the rest.
+    const stops = await customerStops(message.from, text);
+    if (!stops && (await overLimit(message.from, text))) return;
     if (await claim(message)) {
       await inTurn(read(), (settings) => answer(message, settings));
     }

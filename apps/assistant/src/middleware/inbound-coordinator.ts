@@ -1,5 +1,6 @@
 import type { IncomingMessage } from "../conversation/types.js";
 import type { PinoLike } from "../modules/types.js";
+import { optOutCommand } from "../services/opt-out.js";
 import { safeError } from "../utils/safe-error.js";
 
 export interface InboundCoordinatorOptions {
@@ -108,11 +109,15 @@ export function createInboundCoordinator(
       maybeCleanup(chatId, state);
       return;
     }
-    // window > 0 coalesces the whole buffered burst into one turn; window <= 0
-    // is serialize-only — one message per turn, no coalescing (each message
-    // still runs strictly after the previous turn settles).
-    const drain =
-      debounceMs > 0 ? state.pending.splice(0) : state.pending.splice(0, 1);
+    // window > 0 coalesces the buffered burst into one turn; window <= 0 is
+    // serialize-only — one message per turn, no coalescing (each message still
+    // runs strictly after the previous turn settles).
+    // A wish to stop or start is recognised only as a whole message, so it is
+    // never joined to others: it is a turn of its own, in its place.
+    const wish = state.pending.findIndex((m) => optOutCommand(m.text) !== null);
+    const size =
+      debounceMs <= 0 ? 1 : wish < 0 ? state.pending.length : Math.max(wish, 1);
+    const drain = state.pending.splice(0, size);
     state.running = true;
     const coalesced = coalesce(drain);
     // Promise.resolve().then(...) so a (theoretical) synchronous throw from

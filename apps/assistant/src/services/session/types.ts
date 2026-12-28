@@ -66,6 +66,8 @@ export interface Session {
 
 export interface ISessionStore {
   getOrCreate(args: { phoneNumber: string; chatId: string }): Promise<Session>;
+  /** The session as it stands, or null. Creates and changes nothing. */
+  find(args: { phoneNumber: string; chatId: string }): Promise<Session | null>;
   /**
    * Update the instance binding for an existing session.  Called by the
    * instance router when a trigger or exit keyword is detected.

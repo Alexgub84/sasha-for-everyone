@@ -17,11 +17,12 @@
 - What stops it coming back: `apps/assistant/tests/integration/turn-limit.test.ts` :: "at the turn limit the owner is told once and the conversation reopens after the pause";
   `apps/assistant/tests/integration/turn-limit.test.ts` :: "never says the owner was told when the notice was refused, and tries again silently"
 - What was not checked: No real model and no real WhatsApp number was used. A
-  person can still use 30 replies an hour, held only by the daily budget. In the
-  hour only the fixed stop phrases are noticed, since no model is asked. If the
-  program stops between marking the limit and sending the sentence, the customer
-  does not get it. The same kind of fault was left in these places: the daily
-  budget and the pause after model failures still send the outage sentence and
-  tell the owner nothing; a sender over the message limit per minute is left
-  unanswered and nobody is told; a picture, a file or a voice note that cannot be
-  heard still gets its own fixed sentence during the hour.
+  person can still use 30 replies an hour, held only by the daily budget. In
+  the hour only the fixed stop phrases are noticed, since no model is asked. If
+  the program stops between marking the limit and sending the sentence, the
+  customer does not get it. The same kind of fault was left in these places:
+  the daily budget and the pause after model failures still send the outage
+  sentence and tell the owner nothing; a sender over the message limit per
+  minute is told to write again (#12), except in this hour, and the owner is
+  not told; a picture, a file or a voice note that cannot be heard still gets
+  its own fixed sentence during the hour.
