@@ -180,7 +180,7 @@ describe("the introduction to a new customer", () => {
     expect(introduced(outside.asked.length - 1)).toBe(true);
   });
 
-  it.each(["garden-care", "nail-salon"])(
+  it.each(["garden-care", "dentist"])(
     "%s: is not asked for with a returning customer",
     async (business) => {
       running = await startAssistant({ business });

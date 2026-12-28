@@ -44,7 +44,7 @@ import {
   type Bilingual,
 } from "../messages.js";
 import type { ChannelKind, PinoLike, Lang, Turn } from "../modules/types.js";
-import { isOn, type Started } from "../modules/index.js";
+import { activeFor, isOn, type Started } from "../modules/index.js";
 import { createSessionCloser } from "../modules/session-close/index.js";
 import { resolveInstance } from "../routing/instance-router.js";
 import type { AiResponse } from "../services/ai/types.js";
@@ -735,7 +735,12 @@ async function answer(msg: IncomingMessage, deps: HandlerDeps): Promise<void> {
   const who = announce(lang);
 
   const services: Record<string, Record<string, unknown>> = {};
-  const client = await deps.clientStore.getByPhone(normalizePhone(msg.from));
+  // A switched-off module's data is not read: a saved name would also stop her
+  // from saying who she is.
+  const remembers = activeFor(modules, business, audience).some(
+    (e) => e.module.id === "customer-memory"
+  );
+  const client = remembers ? await deps.clientStore.getByPhone(phone) : null;
   if (client?.name || client?.email) {
     services["customer-memory"] = {
       knownCustomer: {
