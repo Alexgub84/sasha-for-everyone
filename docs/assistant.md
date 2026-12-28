@@ -165,6 +165,10 @@ it only as its name and code (`utils/safe-error.ts`). An address that throws
 answers `{"ok":false}` and logs where it happened, without the error's words.
 A failure nothing caught ends the program with the same short form. The database holds
 the conversation, and for every model call the instructions, messages and reply.
+Those words of a model call, its tool calls included, are emptied after
+`AI_CALL_CONTENT_KEEP_DAYS` (30), at start and once a day; the date, model,
+numbers and token counts stay. The messages of the conversation themselves have
+no time limit.
 
 ## Limits
 

@@ -1,0 +1,1 @@
+CREATE INDEX "ai_calls_with_words_idx" ON "ai_calls" USING btree ("created_at") WHERE ("ai_calls"."system_prompt" <> '' or "ai_calls"."response_text" <> '' or "ai_calls"."messages" <> '[]'::jsonb or "ai_calls"."tool_calls" is not null);
