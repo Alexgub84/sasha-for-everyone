@@ -51,11 +51,22 @@ it("starts a new conversation the next day and keeps the old one (dentist, Hebre
   system.world.ai.reply("בוקר טוב");
   system.world.ai.reply("שלום דנה");
 
+  // After a restart at a later time, "done" can come before the answer: the
+  // kit moves the program's clock and not the database's, so the start-up
+  // pick-up takes a message that just arrived for an old one. Wait for the
+  // answer itself.
+  const answered = (count: number): Promise<boolean> =>
+    system.waitFor(
+      `answer number ${count} to the customer`,
+      () => sentTo(system, CUSTOMER).length >= count
+    );
+
   await say(system, CUSTOMER, "כואבת לי שן");
   const later = (hours: number): string =>
     new Date(system.world.whatsapp.now() + hours * 3_600_000).toISOString();
   await system.restart({ now: later(13) });
   await say(system, CUSTOMER, "שלום שוב");
+  await answered(2);
 
   expect(sentTo(system, CUSTOMER)).toEqual(["בשמחה", "בוקר טוב"]);
   const rows = await conversation(system);
@@ -77,6 +88,7 @@ it("starts a new conversation the next day and keeps the old one (dentist, Hebre
   );
   await system.restart({ now: later(13) });
   await say(system, CUSTOMER, "היי");
+  await answered(3);
 
   const remembered = given(system).at(-1)!;
   expect(remembered.messages).toHaveLength(1);

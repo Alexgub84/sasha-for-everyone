@@ -406,6 +406,8 @@ describe("a fixed reply is not the introduction", () => {
     await replies(1);
     await running.say("And on Sunday?");
     await replies(2);
+    // Her reply is marked after WhatsApp has taken it.
+    await markedDone();
     const stored = await running.database
       .sql`select role, by_model from session_messages order by id`;
     expect(stored.map((r) => [r["role"], r["by_model"]])).toEqual([
