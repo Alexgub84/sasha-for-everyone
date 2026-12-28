@@ -9,7 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The sentences sent without the model, and the notices to the owner, now exist
   in all ten languages instead of Hebrew and English. The eight new ones are not
   checked by a native speaker. A sentence goes only in a language the business
-  lists, else in its default one (#17).
+  lists, else in English if listed, else in its default one (#17).
 - With `customer-memory` off, a name or e-mail saved for a customer is no longer
   read, so it no longer stops the assistant from saying who she is. The
   documents now say that nothing in the program saves them yet (#13).

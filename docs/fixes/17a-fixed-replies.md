@@ -13,7 +13,8 @@
 - The rule that now holds: A sentence of ours has all ten languages, or the type
   check and the test fail. A sentence goes only in a language the business lists;
   a language guessed from the letters, or saved before the business changed its
-  list, that is not on it gets the business's default language. The words to type
+  list, that is not on it gets English if the business lists English, else the
+  business's default language. The words to type
   ("stop", "start") stay in English, because they are what the code obeys.
 - What stops it coming back: `apps/assistant/tests/integration/fixed-replies.test.ts` :: "every configurable language has every fixed sentence";
   `apps/assistant/tests/integration/fixed-replies.test.ts` :: "lists every export of messages.ts, so a new one is added here";

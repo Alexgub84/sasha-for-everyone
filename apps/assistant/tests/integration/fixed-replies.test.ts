@@ -209,7 +209,7 @@ describe("through the assistant", () => {
 /**
  * A language is guessed from the letters, or was saved before the business
  * changed its languages. A sentence goes only in a language the business lists,
- * else in its default one.
+ * else in English if it lists English, else in its default one.
  */
 describe.each([
   // Coral Nail Studio lists en and he, default en.
@@ -217,7 +217,10 @@ describe.each([
   ["nail-salon", "th", "en"],
   // Green Gate lists he, en, ru and ar, default he.
   ["garden-care", "ru", "ru"],
-  ["garden-care", "th", "he"],
+  ["garden-care", "th", "en"],
+  // The dentist lists he only.
+  ["dentist", "ru", "he"],
+  ["dentist", "th", "he"],
 ] as const)("%s, written to in %s, answers in %s", (name, wrote, said) => {
   const LETTERS = {
     ru: "Здравствуйте, вы открыты?",

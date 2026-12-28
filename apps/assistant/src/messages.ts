@@ -17,14 +17,18 @@ type Listing = {
 
 /**
  * The language a sentence to a person may go in: one the business lists, else
- * its default. Null stands for Hebrew and English together.
+ * English if it lists that, else its default. Null stands for Hebrew and
+ * English together.
  */
 function listed(lang: string | null, business: Listing): string | null {
   // Without the settings only the two checked languages are safe to send.
   if (!business) return lang === null || lang === "he" ? lang : "en";
   const only: readonly string[] | undefined = business.supportedLangs;
   if (!only) return lang;
-  if (lang !== null) return only.includes(lang) ? lang : business.defaultLang;
+  if (lang !== null) {
+    if (only.includes(lang)) return lang;
+    return only.includes("en") ? "en" : business.defaultLang;
+  }
   const both = ["he", "en"].filter((l) => only.includes(l));
   return both.length === 2 ? null : (both[0] ?? business.defaultLang);
 }
