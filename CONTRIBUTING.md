@@ -16,7 +16,7 @@ less safe. Describe it in the issue; a maintainer can run it.
 
 ## Run it
 
-Node 22 (see `.nvmrc`). The tests need no Docker and no installed Postgres: with
+Node 24 (see `.nvmrc`). The tests need no Docker and no installed Postgres: with
 no `TEST_DATABASE_URL` they start one of their own and remove it afterwards. Set
 `TEST_DATABASE_URL` to use a server of yours; every test file makes its own
 database there. Without a database the tests fail; they are never skipped.

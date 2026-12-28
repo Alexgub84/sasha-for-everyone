@@ -19,6 +19,10 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const LOWEST = 24;
 
 const SKIPPED = new Set(["node_modules", "dist", ".git", ".claude"]);
+// What people are told. Older versions in the history pages are left alone.
+const DOCUMENTS = ["README.md", "CONTRIBUTING.md", "CLAUDE.md"];
+// "Node 24", "Node.js v24" and "[Node](https://nodejs.org) 24".
+const WRITTEN = /\bNode(?:\.js)?(?:\]\([^)]*\))?\s+v?(\d+)/gi;
 const DEPLOY =
   /^(Dockerfile.*|.*\.Dockerfile|(docker-)?compose.*\.ya?ml|railway\.(json|toml)|nixpacks\.toml|fly\.toml|render\.yaml|vercel\.json|\.node-version|\.tool-versions)$/;
 // A Node version as a workflow or a deploy file writes it.
@@ -79,6 +83,12 @@ function problemsIn(root) {
   const types = lock["node_modules/@types/node"]?.version;
   same("package-lock.json", `@types/node is ${types}`, types?.split(".")[0]);
 
+  for (const file of DOCUMENTS) {
+    const written = [...read(file).matchAll(WRITTEN)];
+    if (written.length === 0) problems.push(`${file}: names no Node version`);
+    for (const [text, found] of written) same(file, `says "${text}"`, found);
+  }
+
   for (const file of files) {
     const workflow = /^\.github[/\\].*\.ya?ml$/.test(file);
     if (!workflow && !DEPLOY.test(basename(file))) continue;
@@ -108,6 +118,9 @@ function problemsIn(root) {
 const PACKAGE = { engines: { node: "^24.1.0" } };
 const GOOD = {
   ".nvmrc": "24\n",
+  "README.md": "You need [Node](https://nodejs.org) 24.\n",
+  "CONTRIBUTING.md": "Node 24 (see `.nvmrc`).\n",
+  "CLAUDE.md": "Node 24. One test file:\n",
   "package.json": JSON.stringify({
     ...PACKAGE,
     devDependencies: { "@types/node": "24.1.0" },
@@ -193,6 +206,13 @@ test("a deploy file with another version is refused", (t) => {
     [".node-version", "22\n"],
   ])
     refused(t, { [file]: text }, /\.nvmrc says 24/);
+});
+
+test("a document that names another version, or none, is refused", (t) => {
+  for (const file of ["README.md", "CONTRIBUTING.md", "CLAUDE.md"]) {
+    refused(t, { [file]: GOOD[file].replace("24", "22") }, new RegExp(file));
+    refused(t, { [file]: "Run it.\n" }, /names no Node version/);
+  }
 });
 
 test("every file asks for the Node in .nvmrc", () => {

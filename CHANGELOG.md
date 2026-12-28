@@ -4,6 +4,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- The project runs on Node 24 (24.11 or newer) instead of Node 22. A copy on
+  Node 22 gets an "Unsupported engine" warning from `npm ci`, not a refusal:
+  update Node before updating (#16).
+
 ### Added
 
 - [docs/not-yet-used.md](docs/not-yet-used.md) lists the code that is present

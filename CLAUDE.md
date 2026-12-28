@@ -16,7 +16,7 @@ npm run test:e2e      # the built programs; run it for a change in behaviour
 npm run check:private
 ```
 
-Node 22. One test file:
+Node 24. One test file:
 `node tests/kit/with-database.mjs npm run test -w @sasha/assistant -- tests/integration/modules.test.ts`,
 after `npm run build`.
 
