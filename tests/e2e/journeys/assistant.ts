@@ -53,11 +53,22 @@ export function assistantProgram(
   };
 }
 
-export const startAssistant = (
+/** Started with the examples' owner template approved: every notice uses it. */
+export async function startAssistant(
   business: Business,
   options: AssistantOptions = {}
-): Promise<System> =>
-  startSystem({ programs: [assistantProgram(business, options)] });
+): Promise<System> {
+  const system = await startSystem({
+    programs: [assistantProgram(business, options)],
+  });
+  system.world.whatsapp.approveTemplate(
+    "example_owner_update",
+    // A settings file outside `Business` names no language, which means "he".
+    OWNERS[business]?.templates ?? "he",
+    1
+  );
+  return system;
+}
 
 /** Every message taken has been dealt with: sent, saved and recorded. */
 export async function settled(system: System): Promise<void> {

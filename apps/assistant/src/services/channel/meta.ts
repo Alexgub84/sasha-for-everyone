@@ -10,7 +10,7 @@ export interface MetaConfig {
   phoneNumberId: string;
   /** Graph API version, for example "v25.0". */
   graphVersion: string;
-  /** Template for a message to the team outside the 24 hour window. */
+  /** Template of every notice to the team. */
   teamTemplate: string;
   teamTemplateLang: string;
   timeoutMs?: number;
@@ -19,19 +19,43 @@ export interface MetaConfig {
 /** Graph error codes: free text refused, the 24 hour window is closed. */
 const WINDOW_CLOSED = new Set([131047, 131026]);
 const TEMPLATE_PARAM_MAX = 1024;
+/**
+ * One part of an owner notice. Meta may count the template's own words in its
+ * 1024: 200 are left for them (docs/assistant.md), and 24 to spare.
+ */
+const OWNER_PART_MAX = TEMPLATE_PARAM_MAX - 200 - 24;
 const SEND_TIMEOUT_MS = 15_000;
 
 /** A template parameter may hold no newline, tab or run of 4 spaces. */
+const flatten = (text: string): string =>
+  text
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/ {4,}/g, "   ")
+    .trim();
+
 export function toTemplateParam(text: string): string {
-  const flat = cut(
-    text
-      .replace(/[\r\n\t]+/g, " ")
-      .replace(/ {4,}/g, "   ")
-      .trim(),
-    TEMPLATE_PARAM_MAX
-  );
+  const flat = cut(flatten(text), TEMPLATE_PARAM_MAX);
   // An empty parameter is refused.
   return flat.length > 0 ? flat : "-";
+}
+
+/**
+ * The lines of a text in as few parameters as hold them, no line split between
+ * two. A line too long for one part is cut.
+ */
+function toParts(text: string): string[] {
+  const parts: string[] = [];
+  let part = "";
+  for (const line of text.split("\n")) {
+    const joined = part ? `${part}\n${line}` : line;
+    if (part && flatten(joined).length > OWNER_PART_MAX) {
+      parts.push(part);
+      part = line;
+    } else {
+      part = joined;
+    }
+  }
+  return [...parts, part].map((p) => cut(flatten(p), OWNER_PART_MAX));
 }
 
 /**
@@ -135,14 +159,18 @@ export function createMetaWhatsAppClient(
       return template(chatId, opts.templateName, lang, opts.params);
     },
 
+    // Never free text: outside the 24 hour window Meta may accept it and report
+    // the failure only later, when the notice is already counted as told.
     async sendOwnerNotice(chatId, message) {
-      const first = await text(chatId, message);
-      if (first.result.success || !WINDOW_CLOSED.has(first.code ?? 0)) {
-        return first.result;
+      // Read once, so that every part goes by the same template.
+      const name = config.teamTemplate;
+      const lang = config.teamTemplateLang;
+      let result: SendResult = { success: false, error: "nothing to send" };
+      for (const part of toParts(message)) {
+        result = await template(chatId, name, lang, [part]);
+        if (!result.success) break;
       }
-      return template(chatId, config.teamTemplate, config.teamTemplateLang, [
-        message,
-      ]);
+      return result;
     },
   };
 }

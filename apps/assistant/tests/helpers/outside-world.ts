@@ -51,8 +51,11 @@ export interface ModelAnswer {
 }
 
 export interface Outside {
-  /** What was sent to WhatsApp, in order. */
-  sent: { to: string; type: string; text: string }[];
+  /**
+   * What was sent to WhatsApp, in order. `text` is what the person reads: of a
+   * template, the value put into it.
+   */
+  sent: { to: string; type: string; text: string; template?: string }[];
   /** The conversation requests the model got. */
   asked: {
     system: string;
@@ -100,7 +103,10 @@ export function stubOutside(): Outside {
       outside.sent.push({
         to: body.to,
         type: body.type,
-        text: body.text?.body ?? body.template?.name,
+        text:
+          body.text?.body ??
+          body.template?.components?.[0]?.parameters[0]?.text,
+        ...(body.template ? { template: body.template.name } : {}),
       });
       return json(200, { messages: [{ id: `wamid.${outside.sent.length}` }] });
     }
