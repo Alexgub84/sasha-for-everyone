@@ -77,11 +77,16 @@ export async function handleIncomingAudio(
       // The business's words are Hebrew and English; ours serve the rest.
       inLanguage(
         { ...FIXED_MESSAGES.voice, ...own },
-        sole ?? session.detectedLang
+        sole ?? session.detectedLang,
+        deps.instances["main"]!.business
       )
     );
   } catch (err) {
     deps.log.error({ error: safeError(err) }, "voice note not handled");
-    await send(deps, message.chatId, fallbackReply(deps.edits, sole));
+    await send(
+      deps,
+      message.chatId,
+      fallbackReply(deps.edits, sole, deps.instances["main"]!.business)
+    );
   }
 }

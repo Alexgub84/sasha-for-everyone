@@ -28,6 +28,9 @@ const SCRIPT: Partial<Record<SupportedLang, RegExp>> = {
   zh: /\p{Script=Han}/u,
 };
 
+/** A business that lists no languages: every one is its own. */
+const ANY = { defaultLang: "en" };
+
 /** Every fixed sentence and sentence function, as said in one language. */
 function sentences(lang: SupportedLang): Record<string, string> {
   const fixed = Object.fromEntries(
@@ -43,8 +46,8 @@ function sentences(lang: SupportedLang): Record<string, string> {
   return {
     ...fixed,
     languageQuestion: (lang === "en" ? question[0] : question.at(-1))!,
-    reachDirectly: messages.reachDirectly(lang, "hello@example.com"),
-    notPassedOnThis: messages.notPassedOnThis(lang, "X"),
+    reachDirectly: messages.reachDirectly(lang, "hello@example.com", ANY),
+    notPassedOnThis: messages.notPassedOnThis(lang, "X", ANY),
     requestNotice: messages.requestNotice(lang, "972500000021", ["X"]),
     stopNotice: messages.stopNotice(lang, "972500000021"),
     turnLimitNotice: messages.turnLimitNotice(lang, "972500000021"),
@@ -201,4 +204,154 @@ describe("through the assistant", () => {
       expect((await replies(CUSTOMER, 2))[1]).toMatch(expected);
     }
   );
+});
+
+/**
+ * A language is guessed from the letters, or was saved before the business
+ * changed its languages. A sentence goes only in a language the business lists,
+ * else in its default one.
+ */
+describe.each([
+  // Coral Nail Studio lists en and he, default en.
+  ["nail-salon", "ru", "en"],
+  ["nail-salon", "th", "en"],
+  // Green Gate lists he, en, ru and ar, default he.
+  ["garden-care", "ru", "ru"],
+  ["garden-care", "th", "he"],
+] as const)("%s, written to in %s, answers in %s", (name, wrote, said) => {
+  const LETTERS = {
+    ru: "Здравствуйте, вы открыты?",
+    th: "สวัสดีครับ เปิดกี่โมง",
+  };
+  const text = LETTERS[wrote];
+  const { FIXED_MESSAGES: ours } = messages;
+  const business = exampleBusiness(name);
+  const owner = business.team.phonesWithRole("admin")[0]!;
+  let outside: Outside;
+  let running: Running;
+
+  const toCustomer = () =>
+    outside.sent.filter((m) => m.to === CUSTOMER).map((m) => m.text);
+  const reply = (n: number) =>
+    vi.waitFor(
+      () => {
+        expect(toCustomer()).toHaveLength(n);
+        return toCustomer()[n - 1]!;
+      },
+      { timeout: 10_000 }
+    );
+  const start = async (env: Record<string, string> = {}) => {
+    running = await startAssistant({ business: name, env });
+  };
+  /** A conversation whose saved language is the one written in. */
+  const startSaved = async () => {
+    await start();
+    await running.say("👍");
+    await reply(1);
+    await running.database.sql`update sessions set detected_lang = ${wrote}`;
+  };
+
+  beforeEach(() => {
+    outside = stubOutside();
+  });
+  afterEach(async () => {
+    await running?.stop();
+    vi.unstubAllGlobals();
+  });
+
+  it("when the message cannot be taken", async () => {
+    await start();
+    await running.say("👍");
+    await reply(1);
+    await running.database.sql`alter table inbound_messages rename to away`;
+    await running.say(text);
+    expect(await reply(2)).toBe(ours.busy[said]);
+  });
+
+  it("when the database fails while answering", async () => {
+    await start();
+    await running.database.sql`alter table session_messages rename to away`;
+    await running.say(text);
+    expect(await reply(1)).toBe(ours.busy[said]);
+  });
+
+  it("when too many messages arrive", async () => {
+    await start({ RATE_LIMIT_PER_SENDER_MAX: "1" });
+    await running.say("👍");
+    await reply(1);
+    await running.say(text);
+    expect(await reply(2)).toBe(ours.tooFast[said]);
+  });
+
+  it("at the reply limit, when the owner could not be told", async () => {
+    await start({ AI_MAX_TURNS_PER_SESSION: "1" });
+    await running.say("👍");
+    await reply(1);
+    outside.refuses.push(owner);
+    await running.say(text);
+    expect(await reply(2)).toBe(
+      [
+        ours.turnLimitNotTold[said],
+        business.contact
+          ? messages.reachDirectly(said, business.contact, business)
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" ")
+    );
+  });
+
+  it("when a request is passed on", async () => {
+    await startSaved();
+    outside.answers.push(
+      { tool: "pass_request_to_owner", input: { request: text } },
+      { text: "" }
+    );
+    await running.say(text);
+    expect(await reply(2)).toBe(ours.passedOn[said]);
+  });
+
+  it("for a picture", async () => {
+    await startSaved();
+    await running.receive({
+      type: "image",
+      image: { id: "1" },
+      from: CUSTOMER,
+    });
+    expect(await reply(2)).toBe(ours.unreadable[said]);
+  });
+
+  it("for a voice note", async () => {
+    await startSaved();
+    await running.receive({
+      type: "audio",
+      audio: { id: "1" },
+      from: CUSTOMER,
+    });
+    expect(await reply(2)).toBe(
+      said === "ru" || !business.voicePleaseTypeMessage
+        ? ours.voice[said]
+        : business.voicePleaseTypeMessage[said]
+    );
+  });
+});
+
+describe("a language that is not known, or no settings", () => {
+  const { tooFast } = messages.FIXED_MESSAGES;
+
+  it("sends only those of Hebrew and English that the business lists", () => {
+    const business = {
+      defaultLang: "en",
+      supportedLangs: ["en", "ru"] as const,
+    };
+    expect(messages.inLanguage(tooFast, null, business)).toBe(tooFast.en);
+  });
+
+  it("keeps to Hebrew and English while no settings were read", () => {
+    expect(messages.inLanguage(tooFast, "ru", null)).toBe(tooFast.en);
+    expect(messages.inLanguage(tooFast, "he", null)).toBe(tooFast.he);
+    expect(messages.inLanguage(tooFast, null, null)).toBe(
+      `${tooFast.he}\n\n${tooFast.en}`
+    );
+  });
 });

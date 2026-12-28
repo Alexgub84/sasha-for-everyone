@@ -99,7 +99,11 @@ export function registerMetaWebhookRoute(
 
   async function sayBusy(chatId: string, text: string | null): Promise<void> {
     const lang = text === null ? null : guessLang(text);
-    await send(deps, chatId, fallbackReply(peek()?.edits, soleNow() ?? lang));
+    await send(
+      deps,
+      chatId,
+      fallbackReply(peek()?.edits, soleNow() ?? lang, peek()?.business ?? null)
+    );
   }
 
   /** Answered. A failure here means one more answer at the next start. */
@@ -164,8 +168,8 @@ export function registerMetaWebhookRoute(
       deps,
       chatId,
       failed
-        ? fallbackReply(settings.edits, lang)
-        : inLanguage(FIXED_MESSAGES.unreadable, lang)
+        ? fallbackReply(settings.edits, lang, settings.business)
+        : inLanguage(FIXED_MESSAGES.unreadable, lang, settings.business)
     );
   }
 
@@ -259,7 +263,7 @@ export function registerMetaWebhookRoute(
       await send(
         deps,
         phoneToChatId(from),
-        inLanguage(FIXED_MESSAGES.tooFast, lang)
+        inLanguage(FIXED_MESSAGES.tooFast, lang, peek()?.business ?? null)
       );
     }
     return true;

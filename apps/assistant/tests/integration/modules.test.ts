@@ -628,7 +628,9 @@ describe("a hook that throws", () => {
     await running.receive({ type, [type]: { id: "m1" } });
     await replies(1);
     // Two languages and none heard yet: the sentence in both.
-    expect(sentTo(CUSTOMER)).toEqual([inLanguage(FIXED_MESSAGES.busy, null)]);
+    expect(sentTo(CUSTOMER)).toEqual([
+      inLanguage(FIXED_MESSAGES.busy, null, exampleBusiness("garden-care")),
+    ]);
     await quiet();
     expect(await stored()).toEqual([record]);
   });

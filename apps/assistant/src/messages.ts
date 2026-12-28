@@ -9,6 +9,26 @@ import { answerLang, type SupportedLang } from "./utils/lang-detect.js";
 type Translated = Readonly<Record<SupportedLang, string>>;
 type TranslatedWith = Record<SupportedLang, (value: string) => string>;
 
+/** What a business lists; null while no settings were ever read. */
+type Listing = {
+  supportedLangs?: readonly SupportedLang[];
+  defaultLang: string;
+} | null;
+
+/**
+ * The language a sentence to a person may go in: one the business lists, else
+ * its default. Null stands for Hebrew and English together.
+ */
+function listed(lang: string | null, business: Listing): string | null {
+  // Without the settings only the two checked languages are safe to send.
+  if (!business) return lang === null || lang === "he" ? lang : "en";
+  const only: readonly string[] | undefined = business.supportedLangs;
+  if (!only) return lang;
+  if (lang !== null) return only.includes(lang) ? lang : business.defaultLang;
+  const both = ["he", "en"].filter((l) => only.includes(l));
+  return both.length === 2 ? null : (both[0] ?? business.defaultLang);
+}
+
 /** English for a language we do not have. */
 const known = (lang: string): SupportedLang =>
   SUPPORTED_LANGS.find((l) => l === lang) ?? "en";
@@ -127,9 +147,18 @@ export const FIXED_MESSAGES = {
 export type Bilingual = { he: string; en: string };
 
 /** The language's sentence; Hebrew and English when it is not known. */
-export function inLanguage(text: Translated, lang: string | null): string {
+function sentence(text: Translated, lang: string | null): string {
   if (lang === null) return `${text.he}\n\n${text.en}`;
   return text[known(lang)];
+}
+
+/** A sentence in a language the business lists. */
+export function inLanguage(
+  text: Translated,
+  lang: string | null,
+  business: Listing
+): string {
+  return sentence(text, listed(lang, business));
 }
 
 /**
@@ -138,16 +167,18 @@ export function inLanguage(text: Translated, lang: string | null): string {
  */
 export function fallbackReply(
   edits: Edits | undefined,
-  lang: string | null
+  lang: string | null,
+  business: Listing
 ): string {
+  const to = listed(lang, business);
   const theirs = (l: "he" | "en"): string =>
     edits?.get(editKey(TEXTS.fallback.key, l)) ?? FIXED_MESSAGES.busy[l];
-  if (lang !== null && lang !== "he" && lang !== "en") {
-    return inLanguage(FIXED_MESSAGES.busy, lang);
+  if (to !== null && to !== "he" && to !== "en") {
+    return sentence(FIXED_MESSAGES.busy, to);
   }
-  return inLanguage(
+  return sentence(
     { ...FIXED_MESSAGES.busy, he: theirs("he"), en: theirs("en") },
-    lang
+    to
   );
 }
 
@@ -163,8 +194,12 @@ const REACH_DIRECTLY: TranslatedWith = {
 };
 
 /** Where to turn when she could not pass a request on. */
-export function reachDirectly(lang: string, contact: string): string {
-  return REACH_DIRECTLY[known(lang)](contact);
+export function reachDirectly(
+  lang: string,
+  contact: string,
+  business: Listing
+): string {
+  return REACH_DIRECTLY[known(listed(lang, business)!)](contact);
 }
 
 const NOT_PASSED_ON_THIS: TranslatedWith = {
@@ -174,8 +209,12 @@ const NOT_PASSED_ON_THIS: TranslatedWith = {
 };
 
 /** One of several requests that could not be passed on. */
-export function notPassedOnThis(lang: string, request: string): string {
-  return NOT_PASSED_ON_THIS[known(lang)](request);
+export function notPassedOnThis(
+  lang: string,
+  request: string,
+  business: Listing
+): string {
+  return NOT_PASSED_ON_THIS[known(listed(lang, business)!)](request);
 }
 
 const QUOTE_MAX_CHARS = 300;
