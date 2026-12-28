@@ -4,6 +4,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- [docs/not-yet-used.md](docs/not-yet-used.md) lists the code that is present
+  and not yet used. `npm run lint` now fails on new code that nothing calls
+  unless it is listed there (#14).
+
 ### Fixed
 
 - A whole message that asks to stop, or to start again, is now recognised in all
