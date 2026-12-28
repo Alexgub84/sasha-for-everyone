@@ -29,23 +29,28 @@ type Rule =
   | { holdsNoPerson: true }
   | { keptBecause: string };
 
-/** Same rule as the lead lookups: the last 9 digits identify a number. */
-const suffixOf = (phone: string): string => phone.slice(-9);
+/**
+ * A stored number written the way the command writes the one given: digits, no
+ * leading 00, and one leading 0 is Israeli.
+ */
+const asGiven = (value: SQLWrapper): SQL =>
+  sql`regexp_replace(regexp_replace(regexp_replace(${value}, '\\D', '', 'g'), '^00', ''), '^0', '972')`;
 
-const digitsLike = (column: SQLWrapper, phone: string): SQL =>
-  sql`regexp_replace(${column}, '\\D', '', 'g') like ${"%" + suffixOf(phone)}`;
+/** The last 9 digits, which a number of another country can share. */
+const endsAlike = (value: SQLWrapper, phone: string): SQL =>
+  sql`regexp_replace(${value}, '\\D', '', 'g') like ${"%" + phone.slice(-9) + "%"}`;
 
-/** True when a text or number anywhere inside the JSON holds the number. */
+/** True when a text or number anywhere inside the JSON is this number. */
 const jsonHolds = (json: SQLWrapper, phone: string): SQL =>
   sql`exists (select 1 from jsonb_path_query(${json}, '$.**') as v
     where jsonb_typeof(v) in ('string', 'number')
-      and regexp_replace(v #>> '{}', '[ ()+.-]', '', 'g') like ${"%" + suffixOf(phone) + "%"})`;
+      and ${asGiven(sql`v #>> '{}'`)} = ${phone})`;
 
 const sessionsOf = (phone: string): SQL =>
   sql`(select ${schema.sessions.key} from ${schema.sessions} where ${eq(schema.sessions.phoneNumber, phone)})`;
 
 const leadsOf = (phone: string): SQL =>
-  sql`(select ${schema.leads.id} from ${schema.leads} where ${digitsLike(schema.leads.phone, phone)})`;
+  sql`(select ${schema.leads.id} from ${schema.leads} where ${asGiven(schema.leads.phone)} = ${phone})`;
 
 /**
  * In the order of deletion: what points at a row, or is found through it, comes
@@ -73,7 +78,7 @@ export const PERSON_DATA: Record<TableKey, Rule> = {
         jsonHolds(schema.metaLeadInbox.fieldData, p)
       )!,
   },
-  leads: { where: (p) => digitsLike(schema.leads.phone, p) },
+  leads: { where: (p) => sql`${asGiven(schema.leads.phone)} = ${p}` },
   clients: { where: (p) => eq(schema.clients.phone, p) },
   ownerRequests: { where: (p) => eq(schema.ownerRequests.phone, p) },
   notificationDeliveries: {
@@ -81,7 +86,7 @@ export const PERSON_DATA: Record<TableKey, Rule> = {
     where: (p) =>
       or(
         eq(schema.notificationDeliveries.recipientPhone, p),
-        digitsLike(schema.notificationDeliveries.dedupeKey, p)
+        sql`${schema.notificationDeliveries.dedupeKey} like ${"%" + p + "%"}`
       )!,
   },
   operatorCustomerMode: {
@@ -115,9 +120,68 @@ export const PERSON_DATA: Record<TableKey, Rule> = {
   shoppingItems: { holdsNoPerson: true },
 };
 
-export interface ErasedRows {
+export interface StoredNumber {
   table: string;
-  rows: number;
+  phone: string;
+}
+
+export interface Erasure {
+  /** How many rows of each table are this person's. */
+  rows: { table: string; rows: number }[];
+  /** The numbers as stored, of the matched leads and remembered details. */
+  matched: StoredNumber[];
+  /** Left alone: leads and ad form rows whose number only ends the same. */
+  sameEnding: StoredNumber[];
+}
+
+/** Only the characters of a number: a stored one may have words beside it. */
+const shown = (table: string, found: { phone: string | null }[]) =>
+  found.map(({ phone }) => ({
+    table,
+    phone: (phone ?? "").replace(/[^\d+(). -]/g, "").trim(),
+  }));
+
+/** Read before anything is deleted: the matches go through the leads. */
+async function numbersOf(
+  tx: Pick<DbClient, "select" | "execute">,
+  phone: string
+): Promise<Pick<Erasure, "matched" | "sameEnding">> {
+  const { leads, clients, metaLeadInbox } = schema;
+  const lead = PERSON_DATA.leads as { where: (p: string) => SQL };
+  const form = PERSON_DATA.metaLeadInbox as { where: (p: string) => SQL };
+  const matchedLeads = await tx
+    .select({ phone: leads.phone })
+    .from(leads)
+    .where(lead.where(phone));
+  const matchedClients = await tx
+    .select({ phone: clients.phone })
+    .from(clients)
+    .where(eq(clients.phone, phone));
+  const otherLeads = await tx
+    .select({ phone: leads.phone })
+    .from(leads)
+    .where(
+      sql`${endsAlike(leads.phone, phone)} and (${lead.where(phone)}) is not true`
+    );
+  // Only a value that is a number and nothing else: no answer text is shown.
+  const otherForms = await tx.execute<{ phone: string }>(
+    sql`select v #>> '{}' as phone from ${metaLeadInbox},
+      jsonb_path_query(${metaLeadInbox.fieldData}, '$.**') as v
+    where jsonb_typeof(v) in ('string', 'number')
+      and v #>> '{}' ~ '^[0-9+(). -]+$'
+      and ${endsAlike(sql`v #>> '{}'`, phone)}
+      and (${form.where(phone)}) is not true`
+  );
+  return {
+    matched: [
+      ...shown("leads", matchedLeads),
+      ...shown("clients", matchedClients),
+    ],
+    sameEnding: [
+      ...shown("leads", otherLeads),
+      ...shown("meta_lead_inbox", [...otherForms]),
+    ],
+  };
 }
 
 /**
@@ -128,10 +192,11 @@ export async function erasePerson(
   db: DbClient,
   phone: string,
   { confirm }: { confirm: boolean }
-): Promise<ErasedRows[]> {
+): Promise<Erasure> {
   return guard("erasePerson", () =>
     db.transaction(async (tx) => {
-      const erased: ErasedRows[] = [];
+      const numbers = await numbersOf(tx, phone);
+      const erased: Erasure["rows"] = [];
 
       // A lead that stays can still have the number in its record of changes,
       // as the one it had before. Only that detail is taken out.
@@ -157,7 +222,7 @@ export async function erasePerson(
         table: "lead_events of other leads, the old number only",
         rows: changed,
       });
-      return erased;
+      return { rows: erased, ...numbers };
     })
   );
 }

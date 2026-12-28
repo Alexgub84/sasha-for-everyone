@@ -7,8 +7,9 @@
   `npm run person:erase -w @sasha/assistant -- <phone> [--confirm]`. For a
   customer nothing changes: "delete my number" still only stops messages.
 - The rule that now holds: the command erases the rows kept by or found through
-  a number from every table except the list of numbers not to contact, and every
-  table of the schema says how a person is erased from it.
+  exactly this number from every table except the list of numbers not to contact,
+  and every table of the schema says how a person is erased from it. A lead that
+  only shares the last nine digits is left and listed.
 - What stops it coming back: `apps/assistant/tests/integration/erase-person.test.ts`
   :: "after erasing a number no table but the stop list holds it"
 - What was not checked: a mention of the person in free text of others (a task, a

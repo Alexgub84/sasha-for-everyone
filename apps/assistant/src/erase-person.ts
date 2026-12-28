@@ -1,7 +1,7 @@
 /**
  * `npm run person:erase -- <phone>`: erases one person from the database, except
  * the list of numbers not to contact. Without `--confirm` it only says how many
- * rows of each table would go. It prints table names and counts, nothing else.
+ * rows of each table would go. It prints table names, counts and stored phone numbers, never a name or a text.
  */
 import {
   BusinessConfigError,
@@ -23,7 +23,7 @@ class RefusedError extends Error {}
 function phoneOf(args: string[]): string | null {
   const [given, ...more] = args;
   if (given === undefined || more.length > 0) return null;
-  if (!/^\+?[\d ()-]+$/.test(given)) return null;
+  if (!/^\+?[\d ().-]+$/.test(given)) return null;
   const digits = given
     .replace(/\D/g, "")
     .replace(/^00/, "")
@@ -78,9 +78,28 @@ async function main(): Promise<void> {
       );
     }
     const confirm = args.includes("--confirm");
-    const erased = await erasePerson(database.db, phone, { confirm });
+    const { rows, matched, sameEnding } = await erasePerson(
+      database.db,
+      phone,
+      { confirm }
+    );
     console.log(confirm ? "Erased rows:" : "Rows that would be erased:");
-    for (const { table, rows } of erased) console.log(`- ${table}: ${rows}`);
+    for (const { table, rows: count } of rows) {
+      console.log(`- ${table}: ${count}`);
+      if (confirm) continue;
+      for (const found of matched) {
+        if (found.table === table) console.log(`    ${found.phone}`);
+      }
+    }
+    if (sameEnding.length > 0) {
+      console.log("Same ending, different number, not erased:");
+      for (const found of sameEnding) {
+        console.log(`- ${found.table}: ${found.phone}`);
+      }
+      console.log(
+        "If it is the same person, run the command again with that number."
+      );
+    }
     console.log("Kept: the list of numbers not to contact.");
     if (!confirm) {
       console.log(

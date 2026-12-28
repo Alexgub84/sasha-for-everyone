@@ -67,11 +67,16 @@ to erase them, all in one transaction. `050-000-0021` is read as the Israeli
 number `972500000021`; write any other country's number with its code.
 
 It erases the chats with their messages and AI calls, the remembered details,
-leads with that number (the last nine digits, as lead lookups compare them) with
-their history, the rows of Meta ad forms, sign-ups, requests to the owner, tasks
-the number created or owns, received messages not yet answered and the marks of
-sent notices. A lead that stays but had this number before loses that one detail
-of its record of changes.
+leads with exactly that number (spaces and signs aside, one leading `0` read as
+Israeli) with their history, the rows of Meta ad forms, sign-ups, requests to the
+owner, tasks the number created or owns, received messages not yet answered and
+the marks of sent notices. A lead that stays but had this number before loses
+that one detail of its record of changes.
+
+The count run also shows the stored number of each matched lead and remembered
+customer. A lead or ad form number that only has the same last nine digits (for
+example another country's) is not erased: it is listed with its stored number. If
+it is the same person, run the command again with that number.
 
 It keeps `contact_suppressions`, so that a person who asked not to be written to
 still is not. The number of a team member in the settings in force is refused.

@@ -253,13 +253,87 @@ describe("erasing one person", () => {
     // The other person lost nothing, and nothing else went.
     expect(after).toEqual(without(before, RINA));
 
-    // Names of tables and counts, never a name, a text or a number.
+    // Names of tables, counts and numbers, never a name or a text.
     for (const out of [dry.out, done.out]) {
       expect(out).toMatch(/^- meta_lead_inbox: 2$/m);
       expect(out).toMatch(/^- tasks: 2$/m);
       expect(out).not.toContain("Rina");
-      expect(out).not.toContain(tail(RINA));
     }
+    // The count run shows whose lead and remembered details would go.
+    expect(dry.out).toMatch(/^- leads: 1\n {4}050-000-0021$/m);
+    expect(dry.out).toMatch(/^- clients: 1\n {4}972500000021$/m);
+    expect(done.out).not.toContain(tail(RINA));
+  }, 30_000);
+
+  it("leaves a lead that only shares the ending, and lists it", async () => {
+    const { db } = database;
+    const other = "+44 500 000021";
+    const made = await db
+      .insert(schema.leads)
+      .values([
+        { name: "Rina", phone: "+972 50-000-0021" },
+        { name: "Gilad", phone: other },
+      ])
+      .returning({ id: schema.leads.id });
+    for (const [i, { id }] of made.entries()) {
+      await db
+        .insert(schema.conversations)
+        .values({ leadId: id, body: `${i}` });
+      await db.insert(schema.leadEvents).values({
+        leadId: id,
+        actor: "system",
+        kind: "create",
+        changes: {},
+      });
+    }
+    // A form row with no lead, and another lead's old number.
+    await db.insert(schema.metaLeadInbox).values({
+      leadgenId: "other",
+      pageId: "p",
+      receivedAt: new Date(),
+      fieldData: [{ name: "phone_number", values: ["+44500000021"] }],
+    });
+    await db.insert(schema.leadEvents).values({
+      leadId: made[1]!.id,
+      actor: "system",
+      kind: "phone",
+      changes: { phone: { from: "+44 500 000021", to: other } },
+    });
+    await db.insert(schema.notificationDeliveries).values({
+      recipientPhone: "owed",
+      dedupeKey: "owed|44500000021",
+    });
+    const before = await dump();
+
+    const listed = [
+      "Same ending, different number, not erased:",
+      `- leads: ${other}`,
+      "- meta_lead_inbox: +44500000021",
+    ];
+    const dry = await erase("050-000-0021");
+    const done = await erase("050-000-0021", "--confirm");
+    expect(done.code).toBe(0);
+
+    const after = await dump();
+    expect(after["leads"]).toEqual([
+      before["leads"]!.find((row) => row.includes(other)),
+    ]);
+    expect(after["conversations"]).toHaveLength(1);
+    expect(after["lead_events"]).toEqual(
+      before["lead_events"]!.filter((row) => row.includes(made[1]!.id))
+    );
+    expect(after["meta_lead_inbox"]).toEqual(before["meta_lead_inbox"]);
+    expect(after["notification_deliveries"]).toEqual(
+      before["notification_deliveries"]
+    );
+    for (const line of listed) {
+      expect(dry.out).toContain(line);
+      expect(done.out).toContain(line);
+    }
+
+    // With the stored number as it is listed, the owner can erase that one too.
+    expect((await erase(other, "--confirm")).code).toBe(0);
+    expect((await dump())["leads"]).toEqual([]);
   }, 30_000);
 
   it("takes an old number out of the change record of a lead that stays", async () => {
