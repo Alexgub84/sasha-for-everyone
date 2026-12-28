@@ -40,6 +40,8 @@ after `npm run build`.
   real.
 - Never write a migration by hand: edit `packages/db/src/schema.ts` and run
   `npm run db:generate`.
+- A fix of a fault leaves a page in `docs/fixes` and a guard test. `npm test`
+  fails on a page without one.
 - The settings file fills an empty database only. After that, use
   `npm run settings:replace`.
 - Text for the model lives in `texts.ts` of its module, in English and Hebrew.

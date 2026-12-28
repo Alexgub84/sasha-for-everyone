@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- `docs/fixes`: one page for each fault that was fixed. `npm test` fails when a
+  page is incomplete or the test it names is gone or switched off.
 - `docs/instructions.md`: everything the model is told, on one page a person can
   read, made by `npm run docs:instructions`, and an issue form to suggest a
   better wording.
