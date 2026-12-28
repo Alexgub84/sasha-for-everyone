@@ -173,6 +173,15 @@ async function said(deps: HandlerDeps, session: Session): Promise<string[]> {
   return history.filter((m) => m.role === "user").map((m) => m.content);
 }
 
+/** The opt-out code leaves the team alone: its words go to the model. */
+export function isTeamPhone(from: string, team: HandlerDeps["team"]): boolean {
+  const phone = normalizePhone(from);
+  return (
+    team.phonesWithRole("admin").includes(phone) ||
+    team.phonesWithRole("worker").includes(phone)
+  );
+}
+
 /** True when the message was a request to stop or to start again. */
 async function handleOptOut(
   msg: IncomingMessage,
@@ -180,12 +189,8 @@ async function handleOptOut(
   deps: HandlerDeps
 ): Promise<boolean> {
   const phone = normalizePhone(msg.from);
-  const team = [
-    ...deps.team.phonesWithRole("admin"),
-    ...deps.team.phonesWithRole("worker"),
-  ];
   const command = optOutCommand(msg.text);
-  if (!command || team.includes(phone)) return false;
+  if (!command || isTeamPhone(phone, deps.team)) return false;
 
   const stopped = await isSuppressed(deps.db, phone);
   // "start" from someone who never stopped is an ordinary message.
@@ -520,7 +525,8 @@ export async function heldByModule(
 /**
  * True when she is silent to this person on purpose: the AI conversation is
  * switched off, the reply limit pause is running, or a module has the
- * conversation. Keeps nothing of the message.
+ * conversation. Keeps nothing of the message and only reads the session: one
+ * who has none is in no pause and held by no module.
  */
 export async function silentOnPurpose(
   from: string,
@@ -528,13 +534,22 @@ export async function silentOnPurpose(
   deps: HandlerDeps
 ): Promise<boolean> {
   if (!(await aiSwitchedOn(deps))) return true;
-  const session = await deps.sessionStore.getOrCreate({
-    phoneNumber: from,
-    chatId,
-  });
-  if ((await turnLimitPause(from, session, deps)) === "running") return true;
+  const session = await deps.sessionStore.find({ phoneNumber: from, chatId });
+  if (!session) return false;
+  // A completed conversation starts anew with the next message: no pause.
+  if (
+    session.status === "active" &&
+    (await turnLimitPause(from, session, deps)) === "running"
+  ) {
+    return true;
+  }
   const message = { from, chatId, timestamp: Date.now(), text: "" };
-  return heldByModule(message, session, deps, null);
+  // Routing may rebind a session; not from here.
+  const sessionStore = {
+    ...deps.sessionStore,
+    setInstanceId: async (): Promise<void> => {},
+  };
+  return heldByModule(message, session, { ...deps, sessionStore }, null);
 }
 
 async function answer(msg: IncomingMessage, deps: HandlerDeps): Promise<void> {

@@ -6,6 +6,7 @@ import { handleIncomingAudio } from "../handlers/incoming-audio.handler.js";
 import {
   handleIncomingMessage,
   heldByModule,
+  isTeamPhone,
   send,
   silentOnPurpose,
   type HandlerDeps,
@@ -264,13 +265,23 @@ export function registerMetaWebhookRoute(
     return true;
   }
 
+  /** A wish to stop that the opt-out code would act on: a customer's. */
+  async function customerStops(
+    from: string,
+    text: string | null
+  ): Promise<boolean> {
+    if (text === null || optOutCommand(text) !== "stop") return false;
+    const settings = await read();
+    return settings !== null && !isTeamPhone(from, depsFor(settings).team);
+  }
+
   async function dispatch(message: CloudApiInboundMessage): Promise<void> {
     if (message.kind === "unsupported" && !UNREADABLE.has(message.type)) return;
     // The quick check first; the database remembers across restarts.
     if (!seen.markSeen(message.messageId)) return;
     const text = "text" in message ? message.text : null;
-    // A wish to stop is taken at any rate; "start" is limited like the rest.
-    const stops = text !== null && optOutCommand(text) === "stop";
+    // A customer's stop is taken at any rate; "start" is limited like the rest.
+    const stops = await customerStops(message.from, text);
     if (!stops && (await overLimit(message.from, text))) return;
     if (await claim(message)) {
       await inTurn(read(), (settings) => answer(message, settings));

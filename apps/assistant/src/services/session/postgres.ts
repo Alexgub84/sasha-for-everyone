@@ -117,6 +117,14 @@ export function createPostgresSessionStore(
       return toSession(row);
     },
 
+    async find({ phoneNumber, chatId }) {
+      const [row] = await db
+        .select()
+        .from(sessions)
+        .where(eq(sessions.key, `${phoneNumber}|${chatId}`));
+      return row ? toSession(row) : null;
+    },
+
     async touchSession(key) {
       // Host clock, NOT sql NOW(): every other lastActiveAt write (insert,
       // reopen) and the TTL cutoff comparison use `new Date()` from this

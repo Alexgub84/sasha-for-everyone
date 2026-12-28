@@ -82,6 +82,11 @@ export function createInMemorySessionStore(
       return { ...entry.session };
     },
 
+    async find({ phoneNumber, chatId }) {
+      const entry = store.get(makeKey(phoneNumber, chatId));
+      return entry ? { ...entry.session } : null;
+    },
+
     async setInstanceId(key, instanceId) {
       const entry = store.get(key);
       if (entry) entry.session.instanceId = instanceId;

@@ -17,6 +17,7 @@ import {
 } from "../helpers/outside-world.js";
 
 const OTHER = "972500000022";
+const OWNER = "972500000001";
 let outside: Outside;
 let running: Running;
 
@@ -79,6 +80,43 @@ it("over the limit a person hears once, and stop still works", async () => {
   ]);
   expect(await stopped()).toBe(true);
   expect(outside.asked).toHaveLength(1);
+});
+
+const sessionRows = () =>
+  running.database.sql`select * from sessions order by key`;
+
+it("over the limit no session is made for a number that has none", async () => {
+  running = await startAssistant({ env: { RATE_LIMIT_GLOBAL_MAX: "1" } });
+  await running.say("hello");
+  await received("Happy to help.");
+  const before = await sessionRows();
+  await running.say("hello", OTHER);
+  await received(tooFast.en, OTHER);
+  await quiet();
+  expect(await sessionRows()).toHaveLength(before.length);
+});
+
+it("over the limit the sender's session is left as it was", async () => {
+  running = await startAssistant({ env: { RATE_LIMIT_PER_SENDER_MAX: "1" } });
+  await running.say("hello");
+  await received("Happy to help.");
+  await running.database.sql`update sessions set instance_id = 'gone'`;
+  const before = await sessionRows();
+  await running.say("again");
+  await received(tooFast.en);
+  await quiet();
+  expect(await sessionRows()).toEqual(before);
+});
+
+it("holds a team member's stop to the limits like any message", async () => {
+  running = await startAssistant({ env: { RATE_LIMIT_PER_SENDER_MAX: "1" } });
+  await running.say("hello", OWNER);
+  await received("Happy to help.", OWNER);
+  await running.say("stop", OWNER);
+  await received(tooFast.en, OWNER);
+  await quiet();
+  expect(outside.asked).toHaveLength(1);
+  expect(await stopped(OWNER)).toBe(false);
 });
 
 it("says it again in the next window, and to each sender", async () => {

@@ -158,13 +158,15 @@ A message over the limit per sender or in all is not kept, and no model is
 called for it. The sender gets one fixed sentence asking to write again in a few
 minutes, at most once in a sender's window
 (`RATE_LIMIT_PER_SENDER_WINDOW_MINUTES`), in the business's only language, else
-Hebrew or English by the letters, else both. A whole message that says "stop"
-is taken over either limit; "start" is not. A wish to stop said in other words
+Hebrew or English by the letters, else both. A customer's whole message that
+says "stop" is taken over either limit; "start" is not, and neither is a team
+member's "stop", which is held like any other message of theirs. A wish to stop said in other words
 or in a voice note over the limit is lost. No sentence is sent where the
 assistant is silent on purpose: the AI conversation is switched off, a module
 has that person's conversation, or the conversation is in the hour after its
-turn limit. There the message is dropped with a log line, and "stop" is still
-taken.
+turn limit. There the message is dropped with a log line, and a customer's
+"stop" is still taken. To decide this the sender's conversation is only read:
+a message over a limit creates and changes none.
 
 At the turn limit of a conversation the customer is told so and the owner gets
 one notice. For an hour further messages are kept and not answered ("stop" still
