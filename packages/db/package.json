@@ -6,6 +6,10 @@
   "description": "The database: tables, migrations, the Postgres client and the shared reads and writes.",
   "type": "module",
   "exports": {
+    "./require-node": {
+      "types": "./dist/require-node.d.ts",
+      "default": "./dist/require-node.js"
+    },
     "./schema": {
       "types": "./dist/schema.d.ts",
       "default": "./dist/schema.js"

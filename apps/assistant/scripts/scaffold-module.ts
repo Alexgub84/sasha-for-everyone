@@ -1,5 +1,9 @@
 import { existsSync, mkdirSync, writeFileSync } from "fs";
 import { join } from "path";
+// The source, not the built package: this runs before anything is built.
+import { requireNode } from "../../../packages/db/src/require-node.js";
+
+requireNode();
 
 const moduleId = process.argv[2];
 

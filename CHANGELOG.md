@@ -7,8 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - The project runs on Node 24 (24.11 or newer) instead of Node 22. A copy on
-  Node 22 gets an "Unsupported engine" warning from `npm ci`, not a refusal:
-  update Node before updating (#16).
+  Node 22 gets a warning from `npm ci`, and the assistant and its commands
+  refuse to start there, saying which Node is needed (#16).
 
 ### Added
 

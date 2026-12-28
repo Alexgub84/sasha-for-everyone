@@ -14,6 +14,7 @@ import {
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const LOWEST = 24;
@@ -114,6 +115,53 @@ function problemsIn(root) {
   }
   return problems;
 }
+
+// A program of ours as an npm script starts it: "node dist/x.js", "tsx src/x.ts".
+const STARTED =
+  /(?:^|\s)(?:node|tsx)(?:\s+watch)?(?:\s+--\S+)*\s+(?!-)(\S+\.[jt]s)(?=\s|$)/g;
+
+function programsOf(root) {
+  const found = filesIn(root)
+    .filter((path) => basename(path) === "package.json")
+    .flatMap((path) => {
+      const { scripts = {} } = JSON.parse(readFileSync(path, "utf8"));
+      return Object.values(scripts).flatMap((script) =>
+        [...script.matchAll(STARTED)].map(([, file]) =>
+          join(
+            dirname(path),
+            file.replace(/^dist\/(.*)\.js$/, "src/$1.ts")
+          ).slice(root.length + 1)
+        )
+      );
+    });
+  return [...new Set(found)].sort();
+}
+
+// True when requireNode() is the first thing the file does: the first statement
+// after the imports, or the first one under `if (... process.argv[1] ...)` for a
+// file that other code imports too.
+function asksFirst(path) {
+  const source = ts.createSourceFile(
+    path,
+    readFileSync(path, "utf8"),
+    ts.ScriptTarget.Latest,
+    true
+  );
+  const asks = (node) => node?.getText() === "requireNode();";
+  const body = source.statements.filter((s) => !ts.isImportDeclaration(s));
+  return (
+    asks(body[0]) ||
+    body.some(
+      (s) =>
+        ts.isIfStatement(s) &&
+        s.expression.getText().includes("process.argv[1]") &&
+        asks(s.thenStatement.statements?.[0])
+    )
+  );
+}
+
+const unasked = (root) =>
+  programsOf(root).filter((file) => !asksFirst(join(root, file)));
 
 const PACKAGE = { engines: { node: "^24.1.0" } };
 const GOOD = {
@@ -218,4 +266,34 @@ test("a document that names another version, or none, is refused", (t) => {
 test("every file asks for the Node in .nvmrc", () => {
   assert.ok(existsSync(join(ROOT, ".nvmrc")), ".nvmrc is gone");
   assert.deepEqual(problemsIn(ROOT), []);
+});
+
+test("a program that does not ask for its Node first is found", (t) => {
+  const scripts = {
+    start: "node dist/index.js",
+    cli: "tsx --env-file=.env src/cli.ts",
+    guarded: "tsx src/page.ts",
+    late: "tsx watch src/late.ts",
+    lint: "eslint . && node scripts/check.mjs",
+  };
+  const root = mkdtempSync(join(tmpdir(), "node-programs-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, "src"));
+  writeFileSync(join(root, "package.json"), JSON.stringify({ scripts }));
+  for (const [file, text] of [
+    ["index.ts", 'import "a";\nrequireNode();\nstart();\n'],
+    ["cli.ts", "start();\n"],
+    ["page.ts", "if (process.argv[1]) {\n  requireNode();\n}\n"],
+    ["late.ts", "connect();\nrequireNode();\n"],
+  ])
+    writeFileSync(join(root, "src", file), text);
+  assert.deepEqual(unasked(root), [
+    join("src", "cli.ts"),
+    join("src", "late.ts"),
+  ]);
+});
+
+test("every program of ours asks for its Node first", () => {
+  assert.ok(programsOf(ROOT).length > 0, "no program found: check STARTED");
+  assert.deepEqual(unasked(ROOT), []);
 });

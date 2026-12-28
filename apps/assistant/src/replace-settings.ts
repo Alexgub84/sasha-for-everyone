@@ -6,6 +6,7 @@ import { BusinessConfigError } from "@sasha/business-config";
 import { SettingsChangedError } from "@sasha/db/business-settings";
 import { createDbClient } from "@sasha/db/client";
 import { DatabaseError } from "@sasha/db/errors";
+import { requireNode } from "@sasha/db/require-node";
 import { checkStart } from "./check-start.js";
 import { refusal } from "./config.js";
 import {
@@ -13,6 +14,8 @@ import {
   replaceSettings,
 } from "./services/settings-store.js";
 import { safeError } from "./utils/safe-error.js";
+
+requireNode();
 
 try {
   const checked = checkStart(process.env);

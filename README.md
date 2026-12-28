@@ -72,7 +72,8 @@ Please leave out real names, phone numbers and messages of customers.
 
 ## Run the tests
 
-You need [Node](https://nodejs.org) 24 (24.11 or newer). No Docker, no database and no keys: the
+You need [Node](https://nodejs.org) 24 (24.11 or newer); on an older Node the
+program refuses to start and says so. No Docker, no database and no keys: the
 tests start a Postgres of their own.
 
 ```bash
