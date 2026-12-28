@@ -58,6 +58,11 @@ vulnerability reporting.
    speaks it.
 7. Add a line to `CHANGELOG.md` for anything a user would notice.
 
+Nothing is added that no code calls. `npm run lint` fails on a new export, or a
+new method of an exported interface, that nothing calls: use it, or add it to
+[docs/not-yet-used.md](docs/not-yet-used.md) with a reason. That page also says
+what the check cannot see.
+
 To change a table, edit `packages/db/src/schema.ts`, run `npm run db:generate`
 and commit the migration it writes. Never write a migration by hand. Add new
 tables to [docs/database.md](docs/database.md).
