@@ -17,6 +17,7 @@
     "check:settings": "tsx --env-file-if-exists=.env.local src/check-settings.ts",
     "docs:instructions": "tsx scripts/instructions-page.ts",
     "settings:replace": "tsx --env-file-if-exists=.env.local src/replace-settings.ts",
+    "person:erase": "tsx --env-file-if-exists=.env.local src/erase-person.ts",
     "start": "node dist/index.js",
     "scaffold-module": "tsx scripts/scaffold-module.ts"
   },
