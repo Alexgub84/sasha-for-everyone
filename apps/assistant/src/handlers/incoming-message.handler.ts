@@ -56,7 +56,7 @@ import type { IBudgetGuard } from "../services/budget/types.js";
 import { chatIdToPhone, phoneToChatId } from "../services/channel/chat-id.js";
 import type { IChannelClient } from "../services/channel/types.js";
 import type { IClientStore } from "../services/client-store/types.js";
-import { optOutCommand } from "../services/opt-out.js";
+import { optOutCommand, optOutLang } from "../services/opt-out.js";
 import { safeError } from "../utils/safe-error.js";
 import { createStopRecorder } from "../modules/stop-request/index.js";
 import { createRequestRecorder } from "../modules/owner-request/index.js";
@@ -201,8 +201,18 @@ async function handleOptOut(
   if (command === "resume" && !stopped) return false;
   const { business } = deps.instances["main"]!;
   const spoken = session.detectedLang;
+  // Words of another language name it. Hebrew and English ones do not decide:
+  // "stop" and "start" are what our sentences ask everyone to type.
+  const words = optOutLang(msg.text);
+  const theirs =
+    words !== "he" &&
+    words !== "en" &&
+    (business.supportedLangs?.includes(words!) ?? true)
+      ? words
+      : null;
   const lang =
     soleLang(business) ??
+    theirs ??
     lastWish(
       [...(await said(deps, session)), msg.text],
       business.supportedLangs

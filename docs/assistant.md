@@ -136,7 +136,16 @@ Two ways lead to the same stop list.
 
 - A whole message with no question mark such as "stop", "unsubscribe", "delete my number", "הסר",
   "תמחקו את המספר שלי" or "תפסיקו לשלוח לי הודעות" is recognised by the code.
-  No model is called. "delete my order" is not one.
+  No model is called. "delete my order" is not one. The code holds a few such
+  phrases, to stop and to start again, in each of the ten languages of
+  `supportedLangs` (the list is in `apps/assistant/src/services/opt-out.ts`).
+  **Those of the eight languages other than Hebrew and English were written by
+  a model and not checked by a native speaker.** A message worded otherwise is
+  not matched. Words of one of those eight are confirmed in that language when
+  the business lists it; Hebrew and English words, "stop" and "start" included,
+  follow the language of the conversation and of the letters, so a Russian
+  speaker who types "start" as told is answered in English where the business
+  lists it.
 - Said in other words, it is for the model to recognise: it has a tool,
   `record_stop_request`. **Whether it calls it is not checked by any test here**;
   the [conversation tests](testing.md#conversations-with-a-real-model) try the

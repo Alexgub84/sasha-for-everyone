@@ -35,6 +35,7 @@
   `defaultLang`, though the assistant then does not start; the question about
   languages has an English line also for a business that does not list English;
   the model's instructions are in English and Hebrew (`pickLang`, `narrowLang`);
-  words that ask to stop or to start are recognised in Hebrew and English only
-  (the second part of #17); so are a wish for a language (`WISHES`) and short
+  words that ask to stop or to start in the other languages came with the second
+  part of #17 ([17b](17b-stop-phrases.md)); recognised in Hebrew and English
+  only are a wish for a language (`WISHES`) and short
   acknowledgements (`ACKNOWLEDGEMENTS`).
