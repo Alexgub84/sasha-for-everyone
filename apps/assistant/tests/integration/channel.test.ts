@@ -107,8 +107,8 @@ describe("WhatsApp sending", () => {
 
   it("sends the owner the template, split between whole lines", async () => {
     const bodies = meta();
-    // Joined by one space, the first two are exactly 1024.
-    const lines = ["a".repeat(511), "b".repeat(512), "c"];
+    // Joined by one space, the first two are exactly a whole part, 800.
+    const lines = ["a".repeat(399), "b".repeat(400), "c"];
     await expect(
       client().sendOwnerNotice(CHAT, lines.join("\n"))
     ).resolves.toMatchObject({ success: true });
@@ -122,7 +122,7 @@ describe("WhatsApp sending", () => {
   it("cuts one line that is longer than a whole part", async () => {
     const bodies = meta();
     await client().sendOwnerNotice(CHAT, `head\n${"a".repeat(2000)}`);
-    expect(params(bodies)).toEqual(["head", "a".repeat(1024)]);
+    expect(params(bodies)).toEqual(["head", "a".repeat(800)]);
   });
 
   it("stops at the first part the owner does not get", async () => {

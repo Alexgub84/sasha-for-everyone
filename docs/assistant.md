@@ -97,10 +97,12 @@ has its own limit of one per person an hour.
 
 Every notice to the owner, of a request or of a wish to stop, goes by the
 `ownerUpdate` template and never as free text, also within 24 hours of the
-owner's last message. The template must be approved with one variable. Without
+owner's last message. The template must be approved with one variable, and its
+own words must stay under 200 characters: Meta allows 1024 for the filled-in
+body, and the variable takes at most 800. Without
 that approval the owner gets no notice at all, and the customer who asked for
-something hears that it could not be passed on. A notice longer than the 1024
-characters of one variable goes as several messages, split between whole lines.
+something hears that it could not be passed on. A notice longer than 800
+characters goes as several messages, split between whole lines.
 It counts as told only when WhatsApp took every part, so a part the owner already
 got may belong to a request that is marked as not sent. WhatsApp can also accept
 a message and report later that it was not delivered: such a request is marked as

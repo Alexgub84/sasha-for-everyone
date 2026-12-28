@@ -2,6 +2,7 @@
  * What the owner reads: every request of a turn, a customer's words that cannot
  * pass as ours, and no more than a few an hour from one person.
  */
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../../src/app.js";
 import { parseConfig } from "../../src/config.js";
@@ -179,6 +180,31 @@ describe("how a notice travels", () => {
       expect(parts.filter((p) => p.includes(`"${request}"`))).toHaveLength(1);
     }
     expect((await rows()).every((r) => r["notified_at"] !== null)).toBe(true);
+  });
+
+  it("three requests of full length leave room for the template's own words", async () => {
+    // Meta may count the template's own words in its 1024. The setup doc says
+    // how long they may be, and every part leaves that much.
+    const doc = readFileSync(
+      new URL("../../../../docs/assistant.md", import.meta.url),
+      "utf8"
+    );
+    const words = Number(
+      /own words must stay under (\d+)\s+characters/.exec(doc)?.[1]
+    );
+    expect(words).toBeGreaterThanOrEqual(200);
+    const full = [1, 2, 3].map((n) => `${n} ${"h".repeat(298)}`);
+    running = await startAssistant();
+    outside.answers = ask(...full);
+    await running.say(SAY);
+    await replies(1);
+    const parts = toOwner().map((m) => m.text);
+    for (const part of parts) {
+      expect(part.length).toBeLessThanOrEqual(1024 - words);
+    }
+    for (const request of full) {
+      expect(parts.filter((p) => p.includes(`"${request}"`))).toHaveLength(1);
+    }
   });
 
   it("a refused second part leaves every request unsent, and says so", async () => {

@@ -19,6 +19,11 @@ export interface MetaConfig {
 /** Graph error codes: free text refused, the 24 hour window is closed. */
 const WINDOW_CLOSED = new Set([131047, 131026]);
 const TEMPLATE_PARAM_MAX = 1024;
+/**
+ * One part of an owner notice. Meta may count the template's own words in its
+ * 1024: 200 are left for them (docs/assistant.md), and 24 to spare.
+ */
+const OWNER_PART_MAX = TEMPLATE_PARAM_MAX - 200 - 24;
 const SEND_TIMEOUT_MS = 15_000;
 
 /** A template parameter may hold no newline, tab or run of 4 spaces. */
@@ -36,21 +41,21 @@ export function toTemplateParam(text: string): string {
 
 /**
  * The lines of a text in as few parameters as hold them, no line split between
- * two. A line too long for one parameter is cut by `toTemplateParam`.
+ * two. A line too long for one part is cut.
  */
 function toParts(text: string): string[] {
   const parts: string[] = [];
   let part = "";
   for (const line of text.split("\n")) {
     const joined = part ? `${part}\n${line}` : line;
-    if (part && flatten(joined).length > TEMPLATE_PARAM_MAX) {
+    if (part && flatten(joined).length > OWNER_PART_MAX) {
       parts.push(part);
       part = line;
     } else {
       part = joined;
     }
   }
-  return [...parts, part];
+  return [...parts, part].map((p) => cut(flatten(p), OWNER_PART_MAX));
 }
 
 /**
