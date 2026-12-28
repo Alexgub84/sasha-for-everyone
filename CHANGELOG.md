@@ -105,6 +105,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A notice to the owner always goes by the `ownerUpdate` template, never as free
+  text first, and a long one goes as several messages of at most 800 characters instead of being
+  cut. Approve the template before updating, with under 200 characters of its own
+  words: without it the owner gets no notice.
 - The reply filter also blocks her saying she is a wrapper around or a version
   of a named model, or was created or developed by its company, in English and
   Hebrew.
