@@ -115,6 +115,18 @@ export const sessionMessages = pgTable(
   ]
 );
 
+/**
+ * A call whose words were not emptied yet. The index and the query that empties
+ * them both use it: written differently, the query would not use the index.
+ */
+export const aiCallHasWords = (
+  t: Record<
+    "systemPrompt" | "responseText" | "messages" | "toolCalls",
+    AnyPgColumn
+  >
+) =>
+  sql`(${t.systemPrompt} <> '' or ${t.responseText} <> '' or ${t.messages} <> '[]'::jsonb or ${t.toolCalls} is not null)`;
+
 export const aiCalls = pgTable(
   "ai_calls",
   {
@@ -142,8 +154,12 @@ export const aiCalls = pgTable(
     latencyMs: integer("latency_ms").notNull(),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
-  // For the last day's token spend, read at the start.
-  (t) => [index("ai_calls_created_at_idx").on(t.createdAt)]
+  (t) => [
+    // For the last day's token spend, read at the start.
+    index("ai_calls_created_at_idx").on(t.createdAt),
+    // For the removal of old words: only the rows that still have some.
+    index("ai_calls_with_words_idx").on(t.createdAt).where(aiCallHasWords(t)),
+  ]
 );
 
 // ---------------------------------------------------------------------------

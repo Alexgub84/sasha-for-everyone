@@ -29,6 +29,13 @@
       "when": 1798476168649,
       "tag": "0003_tough_emma_frost",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798488934477,
+      "tag": "0004_square_magneto",
+      "breakpoints": true
     }
   ]
 }
