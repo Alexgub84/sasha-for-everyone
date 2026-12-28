@@ -10,6 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the database, except the list of numbers not to contact. Without `--confirm`
   it only counts the rows and shows the matched numbers. A lead whose number
   only has the same last nine digits is not erased, and is listed.
+- Indexes for what is read on every message, so that answering does not slow
+  down as the history grows. Run `npm run db:migrate` when updating.
 - `docs/fixes`: one page for each fault that was fixed. `npm test` fails when a
   page is incomplete or the test it names is gone or switched off.
 - `docs/instructions.md`: everything the model is told, on one page a person can

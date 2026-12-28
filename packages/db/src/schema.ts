@@ -76,7 +76,11 @@ export const sessions = pgTable(
       customerName?: string;
     }>(),
   },
-  (t) => [check("sessions_phone_number_digits", isPhone(t.phoneNumber))]
+  (t) => [
+    check("sessions_phone_number_digits", isPhone(t.phoneNumber)),
+    // For closing the idle chats, asked on every message.
+    index("sessions_status_last_active_at_idx").on(t.status, t.lastActiveAt),
+  ]
 );
 
 export const sessionMessages = pgTable(
@@ -102,32 +106,45 @@ export const sessionMessages = pgTable(
     index("session_messages_by_model_idx")
       .on(table.sessionKey)
       .where(sql`${table.byModel}`),
+    // For the history of the current episode, in order.
+    index("session_messages_episode_idx").on(
+      table.sessionKey,
+      table.conversationId,
+      table.createdAt
+    ),
   ]
 );
 
-export const aiCalls = pgTable("ai_calls", {
-  id: serial("id").primaryKey(),
-  sessionKey: text("session_key")
-    .notNull()
-    .references(() => sessions.key, { onDelete: "cascade" }),
-  /** The episode of this call, for token and cost totals per conversation. */
-  conversationId: text("conversation_id"),
-  chatId: text("chat_id").notNull(),
-  requestId: text("request_id").notNull(),
-  model: text("model").notNull(),
-  systemPrompt: text("system_prompt").notNull(),
-  messages: jsonb("messages").notNull(),
-  responseText: text("response_text").notNull(),
-  toolCalls: jsonb("tool_calls"),
-  promptTokens: integer("prompt_tokens").notNull(),
-  completionTokens: integer("completion_tokens").notNull(),
-  cacheReadInputTokens: integer("cache_read_input_tokens").notNull().default(0),
-  cacheCreationInputTokens: integer("cache_creation_input_tokens")
-    .notNull()
-    .default(0),
-  latencyMs: integer("latency_ms").notNull(),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+export const aiCalls = pgTable(
+  "ai_calls",
+  {
+    id: serial("id").primaryKey(),
+    sessionKey: text("session_key")
+      .notNull()
+      .references(() => sessions.key, { onDelete: "cascade" }),
+    /** The episode of this call, for token and cost totals per conversation. */
+    conversationId: text("conversation_id"),
+    chatId: text("chat_id").notNull(),
+    requestId: text("request_id").notNull(),
+    model: text("model").notNull(),
+    systemPrompt: text("system_prompt").notNull(),
+    messages: jsonb("messages").notNull(),
+    responseText: text("response_text").notNull(),
+    toolCalls: jsonb("tool_calls"),
+    promptTokens: integer("prompt_tokens").notNull(),
+    completionTokens: integer("completion_tokens").notNull(),
+    cacheReadInputTokens: integer("cache_read_input_tokens")
+      .notNull()
+      .default(0),
+    cacheCreationInputTokens: integer("cache_creation_input_tokens")
+      .notNull()
+      .default(0),
+    latencyMs: integer("latency_ms").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  // For the last day's token spend, read at the start.
+  (t) => [index("ai_calls_created_at_idx").on(t.createdAt)]
+);
 
 // ---------------------------------------------------------------------------
 // Leads. Ids are cuid2, made in the app, so every writer mints them alike.
@@ -609,7 +626,11 @@ export const ownerRequests = pgTable(
     /** Null while the owner has not been told. */
     notifiedAt: timestamp("notified_at"),
   },
-  (t) => [check("owner_requests_phone_digits", isPhone(t.phone))]
+  (t) => [
+    check("owner_requests_phone_digits", isPhone(t.phone)),
+    // For the hourly limit, counted on every passed request.
+    index("owner_requests_phone_notified_at_idx").on(t.phone, t.notifiedAt),
+  ]
 );
 
 /** Ids of the messages taken for answering, so none is answered twice. */
