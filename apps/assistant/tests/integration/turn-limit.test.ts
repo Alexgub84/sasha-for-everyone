@@ -65,6 +65,10 @@ describe("the reply limit of a conversation", () => {
     expect(sentTo(CUSTOMER)[1]).toBe(TOLD);
     expect(sentTo(owner)).toHaveLength(1);
     expect(sentTo(owner)[0]).toContain(`+${CUSTOMER}`);
+    // By the approved template only: free text does not reach a quiet owner.
+    expect(
+      outside.sent.filter((m) => m.to === owner).map((m) => m.type)
+    ).toEqual(["template"]);
 
     await say("are you still there");
     await minutesPass(59);
