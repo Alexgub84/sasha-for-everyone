@@ -20,10 +20,11 @@ A green check does not say that everything else is used. It does not see:
   interface that is not exported, and methods one level down inside an interface;
 - unused types, fields, settings, table columns, and whole files with no export;
 - a table that another table or an uncalled function refers to;
-- an import written as `import()`, or a name built from a string: a use of that
-  kind is missed, so the check asks for a line although the thing is used;
-- a method called through a type of the caller's own that only looks like the
-  interface: also missed in the same way;
+- a use through a name built from a string is missed, so the check asks for a
+  line although the thing is used;
+- a method called only through the class that implements the interface, or
+  through a type of the caller's own that looks like it, is missed in the same
+  way;
 - anything outside `apps/*/src` and `packages/*/src`. The scripts in
   `apps/*/scripts` count as callers but are not checked. `tests/`, `scripts/`
   and test files are neither.
