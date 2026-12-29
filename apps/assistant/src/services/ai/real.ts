@@ -7,13 +7,13 @@ import {
   toAiCallError,
   type AiLimits,
 } from "./errors.js";
-import type { LanguageModelV3 } from "@ai-sdk/provider";
+import type { LanguageModelV4 } from "@ai-sdk/provider";
 import type { IAiClient, AiResponse } from "./types.js";
 import type { ToolSet } from "ai";
 import type { PinoLike } from "../../modules/types.js";
 
 export function createAiClient(args: {
-  model: LanguageModelV3;
+  model: LanguageModelV4;
   log?: PinoLike;
   limits?: AiLimits;
   maxAnswerTokens?: number;
@@ -23,7 +23,7 @@ export function createAiClient(args: {
   const model = wrapLanguageModel({
     model: args.model,
     middleware: {
-      specificationVersion: "v3",
+      specificationVersion: "v4",
       async wrapGenerate({ params, model }) {
         const attempt = AbortSignal.timeout(limits.callMs);
         const signal = params.abortSignal
@@ -101,11 +101,9 @@ export function createAiClient(args: {
           temperature,
           maxOutputTokens: maxAnswerTokens,
           maxRetries,
-          // v6 changed generateText's own default stopWhen from
-          // stepCountIs(1) to stepCountIs(20) for a caller that passes none
-          // at all. Always pass one explicitly so a future caller that
-          // forgets maxSteps keeps today's 1-step safety margin instead of
-          // silently running up to 20.
+          // generateText has its own default for a caller that passes no
+          // stopWhen. Always pass one explicitly so a future caller that
+          // forgets maxSteps keeps today's 1-step safety margin.
           stopWhen: stepCountIs(maxSteps ?? 1),
           ...(toolChoice !== undefined && tools ? { toolChoice } : {}),
         });
@@ -137,15 +135,14 @@ export function createAiClient(args: {
         const text =
           stepTexts.length > 0 ? stepTexts[stepTexts.length - 1]! : result.text;
 
-        // `totalUsage` is the sum of all steps; `result.usage` and
-        // `result.providerMetadata` cover the final step only, which would
-        // miss every earlier call of a tool turn. `inputTokens` is the TOTAL
-        // input: cache read and cache write are parts of it.
+        // `usage` is the sum of all steps (`finalStep.usage` is the last one
+        // only, which would miss every earlier call of a tool turn).
+        // `inputTokens` is the TOTAL input: cache read and write are parts of it.
         if (result.finishReason === "content-filter") {
           throw new AiCallError("refused", undefined, false);
         }
 
-        const sum = result.totalUsage;
+        const sum = result.usage;
         const usage: AiResponse["usage"] = sum
           ? {
               promptTokens: sum.inputTokens ?? 0,
@@ -178,7 +175,7 @@ export function createAiClient(args: {
 /** The client the assistant uses: its time limits are the business's. */
 export function createAiClientFromSettings(
   settings: Pick<BusinessConfig, "modelTimeLimits">,
-  args: { model: LanguageModelV3; log?: PinoLike; maxAnswerTokens?: number }
+  args: { model: LanguageModelV4; log?: PinoLike; maxAnswerTokens?: number }
 ): IAiClient {
   const { perCallSeconds, totalSeconds } = settings.modelTimeLimits;
   return createAiClient({

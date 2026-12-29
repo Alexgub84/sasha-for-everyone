@@ -224,6 +224,7 @@ describe("completeness", () => {
       const result = (await tools[name]!.execute!(input, {
         toolCallId: "t",
         messages: [],
+        context: undefined,
       })) as { error: string };
       said.push(result.error);
     }
@@ -272,7 +273,8 @@ describe("completeness", () => {
               }),
               buildIntroduction(business, lang),
               ...Object.values(gatherModuleTools(args)).flatMap((t) => [
-                t.description ?? "",
+                // Every description of ours is a text, never a function.
+                (t.description as string | undefined) ?? "",
                 ...descriptions(
                   (t.inputSchema as { jsonSchema: unknown }).jsonSchema
                 ),
