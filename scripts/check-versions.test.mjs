@@ -25,6 +25,8 @@ const FLOORS = {
   "@ai-sdk/openai": "4.0.145",
   "@ai-sdk/provider": "4.0.43",
   tsx: "4.23.16",
+  "@typescript-eslint/eslint-plugin": "8.79.0",
+  "@typescript-eslint/parser": "8.79.0",
 };
 
 const SKIPPED = new Set(["node_modules", "dist", ".git", ".claude"]);
