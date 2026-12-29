@@ -41,8 +41,8 @@
   code, not run. No test checks the wording of the Hebrew sentence. When the settings or the
   conversation cannot be read, the sentence is sent. No shipped module takes a
   conversation over, so that case was tested with a test module only. The
-  picture and unheard voice note sentences are still sent while the AI is
-  switched off. The same kind of silence was left in these places: a second
+  picture and unheard voice note sentences were still sent while the AI was
+  switched off; issue #29 changed that. The same kind of silence was left in these places: a second
   picture or file within a minute gets nothing, on purpose; a delivery for
   another number is ignored; a message left unanswered and too old at the next
   start gets only a log line.

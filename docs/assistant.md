@@ -214,8 +214,9 @@ sent.
 
 At the turn limit of a conversation the customer is told so and the owner gets
 one notice. For an hour further messages are kept and not answered ("stop" still
-works); the next one starts a new conversation. Pictures, files and unheard
-voice notes still get their fixed sentence in that hour.
+works); the next one starts a new conversation. A picture, a file or a voice
+note that cannot be heard gets no fixed sentence in that hour, or while the AI
+conversation is switched off, and nothing of it is kept.
 
 The id of every message taken for answering is kept in the database, so a
 delivery repeated after a restart is not answered again. The message itself is

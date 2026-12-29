@@ -4,8 +4,10 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { IncomingMessage, Settings } from "../conversation/types.js";
 import { handleIncomingAudio } from "../handlers/incoming-audio.handler.js";
 import {
+  aiSwitchedOn,
   handleIncomingMessage,
   heldByModule,
+  inTurnLimitPause,
   isTeamPhone,
   send,
   silentOnPurpose,
@@ -142,6 +144,8 @@ export function registerMetaWebhookRoute(
       return;
     }
     const now = depsFor(settings);
+    // Silent as to a text message: switched off, or in the pause below.
+    if (!(await aiSwitchedOn(now))) return;
     const sole = soleLang(settings.business);
     let session: Session | undefined;
     try {
@@ -157,6 +161,7 @@ export function registerMetaWebhookRoute(
       try {
         const message = { from, chatId, timestamp: Date.now(), text: "" };
         if (await heldByModule(message, session, now, UNREAD)) return;
+        if (await inTurnLimitPause(from, session, now)) return;
       } catch (err) {
         deps.log.error({ error: safeError(err) }, "message was not handled");
         failed = true;
