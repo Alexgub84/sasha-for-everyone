@@ -370,6 +370,19 @@ async function turnLimitPause(
   return pause;
 }
 
+/** True in the hour of silence after this conversation's reply limit. */
+export async function inTurnLimitPause(
+  from: string,
+  session: Session,
+  deps: HandlerDeps
+): Promise<boolean> {
+  // A completed conversation starts anew with the next message: no pause.
+  return (
+    session.status === "active" &&
+    (await turnLimitPause(from, session, deps)) === "running"
+  );
+}
+
 interface Passed {
   /** How many reached the owner. */
   sent: number;
@@ -458,7 +471,8 @@ async function saveStopFromModel(
   }
 }
 
-async function aiSwitchedOn(deps: HandlerDeps): Promise<boolean> {
+/** False while the owner has switched the AI conversation off: nobody is answered. */
+export async function aiSwitchedOn(deps: HandlerDeps): Promise<boolean> {
   try {
     return (await getFeatureSwitches(deps.db)).aiConversationEnabled;
   } catch (err) {
@@ -558,13 +572,7 @@ export async function silentOnPurpose(
   if (!(await aiSwitchedOn(deps))) return true;
   const session = await deps.sessionStore.find({ phoneNumber: from, chatId });
   if (!session) return false;
-  // A completed conversation starts anew with the next message: no pause.
-  if (
-    session.status === "active" &&
-    (await turnLimitPause(from, session, deps)) === "running"
-  ) {
-    return true;
-  }
+  if (await inTurnLimitPause(from, session, deps)) return true;
   const message = { from, chatId, timestamp: Date.now(), text: "" };
   // Routing may rebind a session; not from here.
   const sessionStore = {

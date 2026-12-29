@@ -8,7 +8,9 @@ import {
   soleLang,
 } from "../messages.js";
 import {
+  aiSwitchedOn,
   heldByModule,
+  inTurnLimitPause,
   send,
   sendFixed,
   type HandlerDeps,
@@ -61,6 +63,8 @@ export async function handleIncomingAudio(
     enqueue({ ...message, text });
     return;
   }
+  // Silent as to a text message: switched off, or in the pause below.
+  if (!(await aiSwitchedOn(deps))) return;
   const sole = soleLang(deps.instances["main"]!.business);
   try {
     const session = await deps.sessionStore.getOrCreate({
@@ -69,6 +73,7 @@ export async function handleIncomingAudio(
     });
     const unheard = { ...message, text: "" };
     if (await heldByModule(unheard, session, deps, UNHEARD_VOICE)) return;
+    if (await inTurnLimitPause(message.from, session, deps)) return;
     const own = deps.instances["main"]!.business.voicePleaseTypeMessage;
     await sendFixed(
       deps,
