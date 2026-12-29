@@ -30,7 +30,7 @@
     "ai": "7.1.21",
     "drizzle-orm": "0.45.2",
     "pino": "9.6.0",
-    "postgres": "3.4.9",
+    "postgres": "4.3.0",
     "zod": "4.6.7",
     "@fastify/helmet": "13.0.2",
     "fastify": "5.12.10",
