@@ -63,7 +63,20 @@ export function voiceFake(problem: (text: string) => void): Service & {
         language: "hebrew",
         duration: 1,
         text,
-        segments: [{ id: 0, start: 0, end: 1, text }],
+        segments: [
+          {
+            id: 0,
+            seek: 0,
+            start: 0,
+            end: 1,
+            text,
+            tokens: [1],
+            temperature: 0,
+            avg_logprob: 0,
+            compression_ratio: 1,
+            no_speech_prob: 0,
+          },
+        ],
       };
       return {
         status: 200,

@@ -12,6 +12,7 @@ import {
   generateText,
   jsonSchema,
   tool,
+  type LanguageModel,
 } from "ai";
 import { google } from "googleapis";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -42,7 +43,7 @@ afterAll(async () => {
 
 const claude = createAnthropic({ apiKey: "made-up" })("claude-sonnet-4-5");
 const gpt = createOpenAI({ apiKey: "made-up" })("gpt-5-mini");
-const ask = (model = claude, maxRetries = 0) =>
+const ask = (model: LanguageModel = claude, maxRetries = 0) =>
   generateText({ model, prompt: "hi", maxRetries });
 const status = async (call: Promise<unknown>): Promise<number | undefined> =>
   call.then(

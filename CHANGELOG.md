@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The AI libraries moved to their current major versions. Nothing is meant to
+  change for a customer or the owner. The providers are now sent some fields
+  they were not sent before; this was never run against a real provider
+  ([docs/fixes/15-upgrades.md](docs/fixes/15-upgrades.md), #15).
 - The project runs on Node 24 (24.11 or newer) instead of Node 22. A copy on
   Node 22 gets a warning from `npm ci`, and the assistant and its commands
   refuse to start there, saying which Node is needed (#16).

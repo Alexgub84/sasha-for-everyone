@@ -29,7 +29,7 @@ describe("end_conversation tool", () => {
     // Vercel AI SDK tool wrapper exposes execute via the tool definition.
     const result = await t!.execute!(
       { reason: "user said goodbye" },
-      { toolCallId: "x", messages: [] }
+      { toolCallId: "x", messages: [], context: undefined }
     );
     expect(result).toEqual({ ok: true });
     expect(closer.shouldClose()).toBe(true);
@@ -48,7 +48,7 @@ describe("end_conversation tool", () => {
     const tools = buildSessionCloseTools({ closer, log: makeLog() });
     const result = await tools["end_conversation"]!.execute!(
       {},
-      { toolCallId: "x", messages: [] }
+      { toolCallId: "x", messages: [], context: undefined }
     );
     expect(result).toEqual({ ok: true });
     expect(closer.shouldClose()).toBe(true);
@@ -63,7 +63,7 @@ it("never logs the model's note, which can hold the customer's words", async () 
   });
   await tools["end_conversation"]!.execute!(
     { reason: "Rina said goodbye" },
-    { toolCallId: "t", messages: [] }
+    { toolCallId: "t", messages: [], context: undefined }
   );
   expect(JSON.stringify(info.mock.calls)).not.toContain("Rina");
 });

@@ -22,20 +22,20 @@
     "scaffold-module": "tsx scripts/scaffold-module.ts"
   },
   "dependencies": {
-    "@ai-sdk/provider": "3.0.19",
+    "@ai-sdk/provider": "4.0.43",
     "@logtail/pino": "0.5.8",
     "@paralleldrive/cuid2": "3.3.0",
     "@sasha/business-config": "*",
     "@sasha/db": "*",
-    "ai": "6.0.347",
+    "ai": "7.1.21",
     "drizzle-orm": "0.45.2",
     "pino": "9.6.0",
     "postgres": "3.4.9",
     "zod": "4.6.7",
     "@fastify/helmet": "13.0.2",
     "fastify": "5.12.10",
-    "@ai-sdk/anthropic": "3.0.148",
-    "@ai-sdk/openai": "3.0.149"
+    "@ai-sdk/anthropic": "4.0.129",
+    "@ai-sdk/openai": "4.0.145"
   },
   "devDependencies": {
     "tsx": "4.19.2"

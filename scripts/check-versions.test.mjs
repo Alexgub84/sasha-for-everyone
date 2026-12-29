@@ -18,7 +18,13 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 // The lowest version allowed. Raise one after an upgrade that closed a fault.
-const FLOORS = { vitest: "5.1.2" };
+const FLOORS = {
+  vitest: "5.1.2",
+  ai: "7.1.21",
+  "@ai-sdk/anthropic": "4.0.129",
+  "@ai-sdk/openai": "4.0.145",
+  "@ai-sdk/provider": "4.0.43",
+};
 
 const SKIPPED = new Set(["node_modules", "dist", ".git", ".claude"]);
 const SECTIONS = [
