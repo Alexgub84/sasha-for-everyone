@@ -22,19 +22,9 @@ import type { ISessionStore, Session } from "../services/session/types.js";
 export type ChannelKind = "customer" | "owner" | "worker";
 
 export type Lang =
-  | "en"
-  | "he"
-  | "ar"
-  | "ru"
-  | "ti"
-  | "am"
-  | "tl"
-  | "th"
-  | "ro"
-  | "zh";
+  "en" | "he" | "ar" | "ru" | "ti" | "am" | "tl" | "th" | "ro" | "zh";
 export type Channel =
-  | { type: "whatsapp_dm" }
-  | { type: "whatsapp_group"; groupId: string };
+  { type: "whatsapp_dm" } | { type: "whatsapp_group"; groupId: string };
 
 export interface PinoLike {
   debug(o: object, m: string): void;

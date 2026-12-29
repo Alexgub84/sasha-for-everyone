@@ -12,9 +12,7 @@ import { TEXTS } from "./texts.js";
 export type ForbiddenChannel = "owner" | "customer";
 
 export type ForbiddenLabel =
-  | "self-narration"
-  | "provider-name"
-  | "marketing-emoji";
+  "self-narration" | "provider-name" | "marketing-emoji";
 
 /**
  * Single source of truth, shared with the human-voice prompt so the guard
