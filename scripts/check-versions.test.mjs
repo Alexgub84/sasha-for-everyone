@@ -29,6 +29,7 @@ const FLOORS = {
   "@typescript-eslint/parser": "8.79.0",
   eslint: "10.17.0",
   prettier: "3.10.3",
+  "lint-staged": "17.7.1",
 };
 
 const SKIPPED = new Set(["node_modules", "dist", ".git", ".claude"]);
