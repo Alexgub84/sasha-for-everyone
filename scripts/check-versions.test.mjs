@@ -24,6 +24,7 @@ const FLOORS = {
   "@ai-sdk/anthropic": "4.0.129",
   "@ai-sdk/openai": "4.0.145",
   "@ai-sdk/provider": "4.0.43",
+  tsx: "4.23.16",
 };
 
 const SKIPPED = new Set(["node_modules", "dist", ".git", ".claude"]);
