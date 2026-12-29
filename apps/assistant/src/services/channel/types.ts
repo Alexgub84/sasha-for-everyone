@@ -1,6 +1,5 @@
 export type SendResult =
-  | { success: true; messageId: string }
-  | { success: false; error: string };
+  { success: true; messageId: string } | { success: false; error: string };
 
 /** A message the person did not ask for: a reminder, a follow-up. */
 export interface CustomerNoticeOptions {

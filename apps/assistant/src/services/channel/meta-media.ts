@@ -2,8 +2,7 @@ import type { PinoLike } from "../../modules/types.js";
 import { safeError } from "../../utils/safe-error.js";
 
 export type MediaFetchResult =
-  | { ok: true; bytes: Uint8Array; mimeType?: string }
-  | { ok: false };
+  { ok: true; bytes: Uint8Array; mimeType?: string } | { ok: false };
 
 export interface MetaMediaConfig {
   token: string;

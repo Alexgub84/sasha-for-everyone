@@ -1,11 +1,7 @@
 import { APICallError, RetryError } from "ai";
 
 export type AiFailureReason =
-  | "limit"
-  | "timeout"
-  | "broken_answer"
-  | "refused"
-  | "network";
+  "limit" | "timeout" | "broken_answer" | "refused" | "network";
 
 /** How long one attempt, and all the attempts of a reply together, may take. */
 export interface AiLimits {

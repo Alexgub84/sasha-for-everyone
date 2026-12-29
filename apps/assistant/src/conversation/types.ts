@@ -2,19 +2,9 @@ import type { BusinessConfig } from "@sasha/business-config";
 import type { Edits } from "./instruction.js";
 
 export type Lang =
-  | "en"
-  | "he"
-  | "ar"
-  | "ru"
-  | "ti"
-  | "am"
-  | "tl"
-  | "th"
-  | "ro"
-  | "zh";
+  "en" | "he" | "ar" | "ru" | "ti" | "am" | "tl" | "th" | "ro" | "zh";
 export type Channel =
-  | { type: "whatsapp_dm" }
-  | { type: "whatsapp_group"; groupId: string };
+  { type: "whatsapp_dm" } | { type: "whatsapp_group"; groupId: string };
 
 /** The ad a person came through, when the channel says so. */
 export interface AdReferral {

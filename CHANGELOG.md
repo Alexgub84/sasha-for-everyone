@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The development tools (`tsx`, `eslint` and its TypeScript packages,
+  `prettier`, `lint-staged`) moved to their current versions. Nothing changes for
+  a customer or the owner ([docs/fixes/15-upgrades.md](docs/fixes/15-upgrades.md),
+  #15).
 - The AI libraries moved to their current major versions. Nothing is meant to
   change for a customer or the owner. The providers are now sent some fields
   they were not sent before; this was never run against a real provider

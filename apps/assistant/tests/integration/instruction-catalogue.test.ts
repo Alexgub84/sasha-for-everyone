@@ -495,9 +495,8 @@ describe("the running assistant", () => {
   });
 
   it("does not wait for the copy before she answers", async () => {
-    const { createTestDb } = await import(
-      "../../../../packages/db/tests/test-db.js"
-    );
+    const { createTestDb } =
+      await import("../../../../packages/db/tests/test-db.js");
     const database = await createTestDb();
     // Another program holds the table: the copy can write nothing yet.
     const holder = await database.sql.reserve();
@@ -531,9 +530,8 @@ describe("the running assistant", () => {
   });
 
   it("tries a failing copy once a minute and says each reason once", async () => {
-    const { createTestDb } = await import(
-      "../../../../packages/db/tests/test-db.js"
-    );
+    const { createTestDb } =
+      await import("../../../../packages/db/tests/test-db.js");
     const database = await createTestDb();
     await database.sql`alter table instruction_defaults rename to away`;
     let later = 0;

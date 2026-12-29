@@ -100,9 +100,8 @@ export function createSettingsStore(args: {
   /** Takes version `latest`, or at a start the newest valid one before it. */
   async function load(latest: number): Promise<void> {
     let rejected:
-      | { version: number; fields: string[]; on: string[] }
-      | undefined;
-    for (let version = latest; ; ) {
+      { version: number; fields: string[]; on: string[] } | undefined;
+    for (let version = latest; ;) {
       const row = await readSettings(db, version);
       if (!row) break;
       const ignored: string[] = [];

@@ -62,9 +62,7 @@ function blockOf(
 export function isOn(entry: ModuleEntry, business: Business): boolean {
   const { module, lead } = entry;
   const block = business.enabledModules.get(lead.id) as
-    | Record<string, unknown>
-    | null
-    | undefined;
+    Record<string, unknown> | null | undefined;
   const leadOn =
     !!lead.required ||
     (business.enabledModules.has(lead.id) && block?.["enabled"] !== false);
@@ -225,9 +223,7 @@ export function checkModules(
   const wrong: string[] = [];
   const notBoolean = (id: string, key: string): void => {
     const block = business.enabledModules.get(id) as
-      | Record<string, unknown>
-      | null
-      | undefined;
+      Record<string, unknown> | null | undefined;
     if (block?.[key] !== undefined && typeof block[key] !== "boolean") {
       wrong.push(
         `modules.${id}.${key}: must be true or false. Example: ${key}: false`
@@ -248,9 +244,7 @@ export function checkModules(
       unknown
     );
     const block = business.enabledModules.get(name) as
-      | Record<string, unknown>
-      | null
-      | undefined;
+      Record<string, unknown> | null | undefined;
     const { module, lead } = entry;
     if (module !== lead && block?.["enabled"] !== undefined) {
       const key = module.setting ?? "enabled";
